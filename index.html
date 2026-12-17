@@ -80,7 +80,7 @@ nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
 #notice:not(:empty){padding:12px;margin-top:12px;background:var(--warning);border-radius:10px}
 footer{margin:40px 0;padding:18px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 #forget,a{color:var(--link);text-decoration:underline}
-dialog{color:inherit;border:none;border-radius:18px;width:min(650px,94vw);max-height:87dvh;padding:26px}
+dialog{color:inherit;border:2px solid var(--muted);border-radius:18px;width:min(650px,94vw);max-height:87dvh;padding:26px}
 dialog::backdrop{background:#092f32a8}
 #close{float:right;padding:2px 11px;font-size:24px;position:sticky;top:0}
 article{font-size:14px;overflow-wrap:anywhere}
@@ -495,7 +495,7 @@ dialog,textarea{background:var(--surface)}
 <main class="frame">
 <section id="hero">
 
-<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.1</span></h1>
+<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.2</span></h1>
 </div></section>
 <button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
@@ -538,7 +538,7 @@ const $ = s => document.querySelector(s)
 const esc = x => String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const tag = (s,alt=false) => '<span class="tag'+(alt?' alt':'')+'">'+esc(s)+'</span>'
 const notify = s => $('#notice').textContent=s
-const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos','Community Clears']
+const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos','Community Duo Clears']
 const simpleRole=role=>/strike/i.test(role)?'Strike':role
 const eggSkills=catalog.eggSkills||{}
 // These in-game copies can be used independently, even when Tracker shares a trainer ID.
@@ -1703,8 +1703,12 @@ function linkFields(team,prefix=''){
     '<input type="url" pattern="https?://.+" placeholder="https://" id="'+prefix+k+'" value="'+esc(team[k]||'')+'">'+
     '<small role="status"></small></div>').join('')
 }
+function normalizeTeamLink(value){
+  return value.trim().replace(/^(?:https:\/\/|\/\/)?(pomatools\.github\.io|(?:www\.|m\.)?youtube\.com|youtu\.be)(?=[/?#]|$)/i,
+    (_,host)=>'https://'+host.toLowerCase())
+}
 async function readLink(){
-  const text=(await navigator.clipboard.readText()).trim()
+  const text=normalizeTeamLink(await navigator.clipboard.readText())
   if(!/^https?:\/\/[^\s]+$/i.test(text))return null
   try{new URL(text)}catch{return null}
   return text.replace(/^https?:/i,scheme=>scheme.toLowerCase())
@@ -1713,7 +1717,12 @@ function attachFields(){
   document.querySelectorAll('article .linkField').forEach(field=>{
     const input=field.querySelector('input'),message=field.querySelector('small')
     const copy=field.querySelector('[data-clip=copy]')
-    input.oninput=()=>{copy.disabled=!input.value;message.textContent=''}
+    input.oninput=()=>{
+      const link=normalizeTeamLink(input.value)
+      if(link!==input.value)input.value=link
+      copy.disabled=!input.value
+      message.textContent=''
+    }
     input.oninput()
     field.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
       const before=input.value
@@ -1833,7 +1842,7 @@ function savedCard(t,into){
     (links?'<div class="savedLinks">'+links+'</div>':'')+(t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
     (blocked?'<small>'+esc(blocked)+'</small>':'')+
     '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'+
-    (!into&&bosses.includes(t.boss)&&t.keys.filter(Boolean).length===2?'<button class="shareSaved">Share clear</button>':'')+
+    (!into&&bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
     (into?'':'<button class="editSaved">Edit</button><button class="deleteSaved">Delete</button>')+'</div></section>'
 }
 function arenaFilters(select,refresh){
@@ -2168,7 +2177,12 @@ function clearLink(value, kind){
 // End community link rules
 function shareDuo(t){
   const order=t.targets.map((rank,i)=>({rank,x:byKey.get(t.keys[i])})).filter(s=>s.x).sort((a,b)=>a.rank-b.rank)
-  if(order.length!==2||!bosses.includes(t.boss))return
+  if(!bosses.includes(t.boss))return
+  const heading='<h2>Share clear · '+esc(t.boss)+'</h2>'
+  const notice='<p><strong>Only duos are accepted.</strong> A clear must have exactly two sync pairs.</p>'
+  if(t.keys.filter(Boolean).length!==2||order.length!==2||order[0].x.key===order[1].x.key){
+    return openEditor(heading+notice+'<p>Choose a saved duo or edit this team before sharing.</p>')
+  }
   const units=order.map(({x})=>{
     if(x.species)return {key:x.key}
     const m=t.members?.[x.key]||{},v=ratingFor(x)
@@ -2182,7 +2196,7 @@ function shareDuo(t){
     return 'Target '+(i+1)+' · '+esc(x.name)+'<small>'+esc(investment)+'</small>'
   }).join('<br>')
   const mark='<span class="requiredMark" aria-hidden="true">*</span>'
-  openEditor('<h2>Share clear · '+esc(t.boss)+'</h2><form id="shareDuo">'+
+  openEditor(heading+notice+'<form id="shareDuo">'+
     '<p>'+mark+' Grid and video links are required.</p>'+
     '<p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
@@ -2219,7 +2233,7 @@ function shareDuo(t){
       notify('Clear submitted · Unverified')
       if(tab===7)showCommunity()
     }catch{
-      message.textContent='Could not confirm submission. Refresh Community Clears before retrying.'
+      message.textContent='Could not confirm submission. Refresh Community Duo Clears before retrying.'
     }finally{button.disabled=false}
   }
 }
@@ -2388,7 +2402,7 @@ function showCommunity(){
     })
   }
   const showArena=matches.some(group=>group.boss!==matches[0].boss)
-  $('#heading').innerHTML='<div><h2>Community Clears</h2><small role="status">'+
+  $('#heading').innerHTML='<div><h2>Community Duo Clears</h2><small role="status">'+
     (communityLoading?'Loading clears…':communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
       matches.length+' '+(matches.length===1?'duo':'duos'))+'</small></div>'+
     '<button id="refreshClears" '+(communityLoading?'disabled':'')+'>'+(communityError?'Retry':'Refresh')+'</button>'
