@@ -1860,6 +1860,7 @@ async function loadTeam(t,into){
     if((into.keys.some(Boolean)||into.note||into.Grids||into.Reference)&&!checkpoint('battle replacement'))return
     copy.boss=into.boss
     state.teams[state.teams.indexOf(into)]=copy
+    return finish()
   }else state.teams.push(copy)
   focusBoss(copy.boss)
   modal.close()
@@ -3177,7 +3178,6 @@ function teams(){
       state.teams.push(t)
       focusBoss(t.boss)
       save();teams()
-      board.querySelector('[data-row="'+state.teams.indexOf(t)+'"]').scrollIntoView({block:'nearest'})
     }
     el.querySelector('.loadSaved').disabled=t.boss==='Unassigned'
     el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
