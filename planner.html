@@ -2589,33 +2589,35 @@ function rankClears(rating,clears){
   for(const clear of clears){
     const exact=rating.level===clear.level&&rating.stars===(clear.stars||5)&&
       (rating.role||0)===clear.role
-    const ready=rating.level>=clear.level&&rating.stars>=clear.stars&&
-      (rating.role||0)>=clear.role
-    // Lower ranks win. Break investment ties by lowest energy before link completeness.
-    const rank=[exact?0:ready?1:2,-clear.level,-clear.stars,-clear.role,clear.energy,
+    // Prefer owned upgrades, then missing stars, then a locked EX Role.
+    // Within each group the closest eligible move level wins.
+    const tier=exact?0:clear.role>(rating.role||0)?3:clear.stars>rating.stars?2:1
+    const rank=[tier,-clear.level,-clear.stars,-clear.role,clear.energy,
       Number(!clear.grid)+Number(!clear.video),Number(!clear.video)]
     const diff=best&&rank.findIndex((v,i)=>v!==best.rank[i])
-    if(!best||(diff>=0&&rank[diff]<best.rank[diff]))best={clear,ready,rank}
+    if(!best||(diff>=0&&rank[diff]<best.rank[diff]))best={clear,rank}
   }
   return best
 }
 function chooseClear(rating,clears){
-  const best=rankClears(rating,clears)
-  if(!best?.ready)return best
-  // Match the full investment label, including power-ups omitted by soloRequirement.
-  const investment=c=>c.investment.trim().replace(/\s+/g,' ').toUpperCase()
+  // Only move level limits visibility, including alternate level notes.
+  clears=clears.filter(c=>c.level<=rating.level)
   const level=c=>/^[1-9]\d*$/.test(c.pairLevel)?Number(c.pairLevel):Infinity
-  const label=investment(best.clear)
-  let lowest=level(best.clear)
-  if(!Number.isFinite(lowest))return best
-  for(const clear of clears){
-    if(investment(clear)===label&&level(clear)<lowest)lowest=level(clear)
+  // Keep power-ups in the comparison even when soloRequirement omits them.
+  const investment=c=>c.investment.trim().replace(/\s+/g,' ').toUpperCase()
+  function preferred(rows){
+    const best=rankClears(rating,rows)
+    if(!best)return null
+    const label=investment(best.clear)
+    const matching=rows.filter(c=>investment(c)===label)
+    const lowest=Math.min(...matching.map(level))
+    return level(best.clear)===lowest?best:rankClears(rating,matching.filter(c=>level(c)===lowest))
   }
-  const selected=lowest===level(best.clear)?best:
-    rankClears(rating,clears.filter(c=>investment(c)===label&&level(c)===lowest))
+  const selected=preferred(clears)
+  if(!selected||!Number.isFinite(level(selected.clear)))return selected
+  const other=preferred(clears.filter(c=>level(c)>=140&&level(c)<level(selected.clear)))
   // Annotate a copy so the sheet cache stays independent of the current roster.
-  const other=clears.reduce((min,c)=>level(c)>=140&&level(c)<level(min)?c:min,selected.clear)
-  if(level(other)<lowest)selected.clear={...selected.clear,lowerClear:other}
+  if(other)selected.clear={...selected.clear,lowerClear:other.clear}
   return selected
 }
 const soloArenas=()=>[...new Set(state.rotation)].filter(b=>bosses.includes(b))
@@ -2658,7 +2660,8 @@ function arenaSolos(names,taken){
   function candidate(pair,label){
     const rating=state.roster?.[pair.key]
     if(!rating||taken.has(pair.id))return null
-    return {pair,...chooseClear(rating,names.get(label))}
+    const match=chooseClear(rating,names.get(label))
+    return match?{pair,...match}:null
   }
   for(const pair of catalog.pairs){
     let label=soloLabel(pair)
@@ -2673,8 +2676,7 @@ function arenaSolos(names,taken){
     }else matches.set(label,matches.has(label)?null:pair)
   }
   const known=[...matches].filter(([,pair])=>pair)
-  const results=known.map(([label,pair])=>candidate(pair,label)).filter(Boolean).sort((a,b)=>a.pair.name.localeCompare(b.pair.name))
-  const available=results.filter(x=>x.ready)
+  const available=known.map(([label,pair])=>candidate(pair,label)).filter(Boolean).sort((a,b)=>a.pair.name.localeCompare(b.pair.name))
   const missed=names?.size-known.length
   return {available,missed}
 }
