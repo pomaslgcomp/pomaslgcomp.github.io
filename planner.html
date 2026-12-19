@@ -83,7 +83,11 @@ nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
 .card .line{width:100%;margin-top:auto}
 .tag{display:inline-block;border-radius:6px;padding:4px 9px;font-size:12px;font-weight:650;color:var(--link);background:var(--soft)}
 .tag.alt{color:var(--amber);background:var(--warning)}
-#notice>div{display:flex;align-items:center;gap:8px;padding:12px;margin-top:12px;background:var(--warning);border-radius:10px;overflow-wrap:anywhere}
+#notice{position:fixed;z-index:1000;left:0;right:0;margin:auto;width:min(540px,calc(100% - 24px));
+  bottom:calc(12px + env(safe-area-inset-bottom,0px));max-height:40vh;max-height:40dvh;
+  overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;filter:drop-shadow(0 3px 8px #0003)}
+#notice:empty{display:none}
+#notice>div{display:flex;align-items:center;gap:8px;padding:12px;background:var(--warning);border-radius:10px;overflow-wrap:anywhere}
 #notice button{flex:none;margin:-8px -8px -8px auto;width:44px;height:44px;padding:0;background:transparent;border:0;font-size:22px}
 footer{margin:40px 0;padding:18px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 #forget,a{color:var(--link);text-decoration:underline}
@@ -628,6 +632,7 @@ function notify(message,temporary=false){
     row.append(close)
   }
   area.append(row)
+  area.scrollTop=area.scrollHeight
 }
 const confirmationNotice=message=>notify(message,true)
 const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos','Community Duo Clears']
@@ -752,7 +757,6 @@ async function recover(kind){
     const {teams,skippedSolos,rotation}=point.data
     state={...state,teams,skippedSolos,rotation}
     modal.close()
-    confirmationNotice('Gauntlet restored.')
   }else{
     state=point.data
     delete state.drafts
@@ -975,7 +979,6 @@ $('#allRoster').onclick=async()=>{
   if(!await ask(kind==='eggRoster'?'Make all Eggmon roles available?':'Use all sync pairs at base investment? Your teams will stay in place.','Use all'))return
   if(!checkpoint('reset roster'))return
   state[kind]=null
-  confirmationNotice('All '+(kind==='eggRoster'?'Eggmons':'sync pairs')+' available.')
   save();switchTab(kind==='eggRoster'?1:0)
 }
 const menu=$('#mainMenu')
@@ -1976,7 +1979,6 @@ function saveToLibrary(t,existing=false){
     else if(index>=0)state.library[index]=copy
     else state.library.push(copy)
     modal.close()
-    confirmationNotice('Saved “'+copy.title+'” in Saved Teams.')
     save();render()
   }
 }
@@ -2014,9 +2016,7 @@ async function loadTeam(t,into){
   }else state.teams.push(copy)
   focusBoss(copy.boss)
   modal.close()
-  confirmationNotice('Loaded “'+t.title+'” for '+copy.boss+'.')
   save();switchTab(3)
-  document.querySelector('[data-row="'+state.teams.indexOf(copy)+'"]').scrollIntoView({block:'nearest'})
 }
 function portraitSlots(t,shared=false){
   return t.targets.map((rank,j)=>{
@@ -2063,7 +2063,7 @@ function displaySaved(container,search,into){
       if(!await ask('Delete “'+t.title+'” from Saved Teams? Active battles will stay unchanged.','Delete'))return
       if(!checkpoint('saved team deletion','undo'))return
       state.library.splice(state.library.indexOf(t),1)
-      confirmationNotice('Saved team deleted.');save();render()
+      save();render()
     }
   })
 }
@@ -2435,7 +2435,6 @@ async function resetGauntlet(){
   const rotation=$('#resetRotation').checked?Array(3).fill('Unassigned'):state.rotation
   const hasDraft=Object.values(newTeams).some(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   if(!state.teams.length&&!hasDraft&&!state.skippedSolos?.length&&rotation.every((b,i)=>b===state.rotation[i])){
-    confirmationNotice('Nothing to reset.')
     return
   }
   const next={...state,teams:[],skippedSolos:[],rotation}
@@ -2450,7 +2449,6 @@ async function resetGauntlet(){
   active=0
   foldedSolos.clear()
   teams()
-  confirmationNotice('Streak reset. Select Restore → Last reset in Teams to recover it.')
 }
 // Match the community service's contributor restrictions.
 function validContributor(name){
@@ -3181,7 +3179,6 @@ function showSolos(){
     state.teams.push({...newTeam(boss),Grids:clear.grid||'',Reference:clear.video||'',note:soloPlanNote(clear)})
     assignPair(state.teams.length-1,x.key)
     showSolos()
-    confirmationNotice('Added '+x.name+' to '+boss+'.')
   })
 }
 function hasTeamDetails(t){
