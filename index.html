@@ -484,9 +484,9 @@ dialog,textarea{background:var(--surface)}
 .dragging{opacity:.45}
 .battle{position:relative}
 .dropLine{position:absolute;left:0;right:0;pointer-events:none;height:4px;background:var(--link);border-radius:3px;z-index:1}
-#skippedSolos{grid-column:1/-1;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
-#skippedSolos summary{cursor:pointer;font-weight:bold}
-#skippedSolos .line{margin:8px 0}
+.hiddenList{grid-column:1/-1;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.hiddenList summary{cursor:pointer;font-weight:bold}
+.hiddenList .line{margin:8px 0}
 .mUnit{border:0;color:inherit;white-space:normal;min-width:0;background:var(--soft)}
 .mUnit:after{content:'▾';margin-left:auto}
 .mUnit[aria-expanded=false]:after{content:'▸'}
@@ -748,14 +748,14 @@ async function recover(kind){
   if(!point)return
   const when=new Date(point.date).toLocaleString()
   const reset=point.reason==='gauntlet reset'
-  const question=reset?'Restore the teams, skipped solos and arena rotation from before the reset ('+when+')? This replaces your current gauntlet.':
+  const question=reset?'Restore the teams, hidden entries and arena rotation from before the reset ('+when+')? This replaces your current gauntlet.':
     'Restore the roster, plan and Saved Teams from before '+point.reason+' ('+when+')? This replaces later edits.'
   if(!await ask(question,'Restore'))return
   if(!checkpoint('recovery'))return
   localStorage.removeItem(recoveryKey('undo'))
   if(reset){
-    const {teams,skippedSolos,rotation}=point.data
-    state={...state,teams,skippedSolos,rotation}
+    const {teams,skippedSolos,hiddenTeams=[],hiddenDuos=[],rotation}=point.data
+    state={...state,teams,skippedSolos,hiddenTeams,hiddenDuos,rotation}
     modal.close()
   }else{
     state=point.data
@@ -1673,7 +1673,7 @@ function rememberView(){
   const previous=history.state?.companionView
   if(previous?.tab===tab&&previous.active===active&&previous.shared===viewingShared)return
   try{
-    history.replaceState({...history.state,companionView:{tab,active,shared:viewingShared}},'')
+    history.replaceState({...history.state,rosterDepth:tab===0?history.state?.rosterDepth:0,companionView:{tab,active,shared:viewingShared}},'')
   }catch{ /* Navigation still works when history updates are restricted. */ }
 }
 function switchTab(i){
@@ -1756,7 +1756,11 @@ function searchText(x){
   if(!rosterText.has(x))rosterText.set(x,[x.name,x.type,x.role,...(x.data.tags||[]),...(x.data.themes||[])].join(' ').toLowerCase())
   return rosterText.get(x)
 }
+let rosterObserver
 function render(){
+  rosterObserver?.disconnect()
+  $('#rosterMore')?.remove()
+  rosterObserver=null
   renderCommander()
   syncImportControls()
   const roster=state.roster
@@ -1796,7 +1800,44 @@ function render(){
     const meta=[assigned.get(x.id),investment(x,false)].filter(Boolean).join(' · ')
     return '<button class="card'+(assigned.get(x.id)==='Used'?' usedPair':assigned.has(x.id)?' plannedPair':'')+'">'+portrait(x)+'<span><b>'+esc(x.name)+'</b>'+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
   }
-  syncCards($('#list'),rows.map(x=>({key:x,html:card(x)})),(b,x)=>b.onclick=()=>details(x),'<p>No matches. Try a different search.</p>')
+  const list=$('#list')
+  const batch=48
+  // Leave enough rows for the browser to restore a deep scroll on reload.
+  const unfiltered=tab===0&&!$('#search').value&&!role&&!type&&!usage
+  const previous=unfiltered?Number(history.state?.rosterDepth)||0:0
+  const limit=tab===0&&window.IntersectionObserver?Math.max(batch,previous):rows.length
+  const item=x=>({key:x,html:card(x)})
+  const bind=(b,x)=>b.onclick=()=>details(x)
+  syncCards(list,rows.slice(0,limit).map(item),bind,'<p>No matches. Try a different search.</p>')
+  if(rows.length<=limit)return
+  let offset=limit
+  const more=document.createElement('button')
+  more.id='rosterMore'
+  more.textContent='Show more pairs'
+  list.append(more)
+  function append(){
+    if(!more.isConnected||observer!==rosterObserver)return
+    observer.unobserve(more)
+    const next=rows.slice(offset,offset+batch).map(item)
+    const fragment=document.createElement('template')
+    fragment.innerHTML=next.map(x=>x.html).join('')
+    Array.from(fragment.content.children).forEach((el,i)=>{
+      cardInfo.set(el,next[i])
+      bind(el,next[i].key)
+    })
+    more.before(fragment.content)
+    offset+=next.length
+    if(unfiltered)try{
+      history.replaceState({...history.state,rosterDepth:offset},'')
+    }catch{ /* Scroll restoration is optional. */ }
+    if(offset<rows.length)observer.observe(more)
+    else more.remove()
+  }
+  const observer=rosterObserver=new IntersectionObserver(entries=>{
+    if(entries.some(e=>e.isIntersecting))append()
+  },{rootMargin:'600px'})
+  more.onclick=append
+  observer.observe(more)
 }
 function stats(obj){
   return Object.entries(obj).map(([k,v])=>tag(k.replaceAll('_',' ')+' '+v)).join(' ')
@@ -2036,7 +2077,7 @@ function savedCard(t,into){
     (blocked?'<small>'+esc(blocked)+'</small>':'')+
     '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'+
     (!into&&bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
-    (into?'':'<button class="editSaved">Edit</button><button class="deleteSaved">Delete</button>')+'</div></section>'
+    (into?'':'<button class="hideSaved">Hide</button><button class="editSaved">Edit</button><button class="deleteSaved">Delete</button>')+'</div></section>'
 }
 function arenaFilters(select,refresh){
   select.innerHTML='<option value="">All arenas</option><option value="rotation">Current rotation</option>'+
@@ -2044,13 +2085,62 @@ function arenaFilters(select,refresh){
   select.onchange=refresh
   refresh()
 }
+// Hide by arena and stable pair keys, independent of investment and targeting.
+function hiddenId(arena,keys){
+  return JSON.stringify([arena,keys.filter(Boolean).sort()])
+}
+const savedId=t=>hiddenId(t.boss,t.keys)
+const duoId=g=>hiddenId(g.boss,g.versions[0].units.map(u=>u.key))
+function hiddenLabel(id){
+  const [arena,keys]=JSON.parse(id)
+  return arena+' · '+keys.map(k=>byKey.get(k)?.name||k).join(' + ')
+}
+function hiddenList(container,label,ids,describe,restore,open){
+  const panel=document.createElement('details')
+  panel.className='hiddenList'
+  panel.dataset.section=label
+  panel.innerHTML='<summary>Hidden '+label+' ('+ids.length+')</summary><div></div>'
+  const body=panel.lastElementChild
+  function populate(){
+    if(!panel.open){body.replaceChildren();return}
+    if(!ids.length){body.textContent='No hidden '+label+'.';return}
+    body.innerHTML=ids.map((id,i)=>'<div class="line"><span>'+esc(describe(id))+
+      '</span><button data-unhide="'+i+'">Unhide</button></div>').join('')+
+      '<button class="unhideAll">Unhide all</button>'
+    body.querySelectorAll('[data-unhide]').forEach(b=>b.onclick=()=>restore(ids[b.dataset.unhide]))
+    body.querySelector('.unhideAll').onclick=()=>restore()
+  }
+  panel.ontoggle=populate
+  panel.open=!!open
+  container.prepend(panel)
+}
+function hiddenControls(container,field,label,refresh){
+  const open=container.querySelector('.hiddenList[data-section='+label+']')?.open
+  const ids=new Set(state[field]||[])
+  function update(){
+    state[field]=[...ids]
+    save()
+    refresh()
+  }
+  return {
+    ids,
+    hide(id){ids.add(id);update()},
+    mount(){hiddenList(container,label,[...ids],hiddenLabel,id=>{
+      if(id===undefined)ids.clear()
+      else ids.delete(id)
+      update()
+    },open)}
+  }
+}
 function displaySaved(container,search,into){
+  const hidden=hiddenControls(container,'hiddenTeams','teams',()=>displaySaved(container,search,into))
   const arena=$(into?'#loadFilters':'#libraryFilters').value
   const terms=search.value.trim().toLowerCase().split(/\s+/)
-  const rows=state.library.filter(t=>(arena==='rotation'?state.rotation.includes(t.boss):!arena||arena===t.boss)&&terms.every(q=>[t.title,t.boss,t.note,savedSummary(t)].join(' ').toLowerCase().includes(q)))
+  const rows=state.library.filter(t=>!hidden.ids.has(savedId(t))&&(arena==='rotation'?state.rotation.includes(t.boss):!arena||arena===t.boss)&&terms.every(q=>[t.title,t.boss,t.note,savedSummary(t)].join(' ').toLowerCase().includes(q)))
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   container.innerHTML=rows.map(t=>savedCard(t,into)).join('')||
     (state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
+  hidden.mount()
   container.querySelectorAll('.savedCard').forEach((el,i)=>{
     const t=rows[i]
     el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
@@ -2058,6 +2148,7 @@ function displaySaved(container,search,into){
     attachQuickLinks(el,()=>saveToLibrary(t,true))
     const share=el.querySelector('.shareSaved')
     if(share)share.onclick=()=>shareDuo(t)
+    el.querySelector('.hideSaved').onclick=()=>hidden.hide(savedId(t))
     el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
     el.querySelector('.deleteSaved').onclick=async()=>{
       if(!await ask('Delete “'+t.title+'” from Saved Teams? Active battles will stay unchanged.','Delete'))return
@@ -2430,14 +2521,14 @@ $('#commander').onclick=()=>{
   filter()
 }
 async function resetGauntlet(){
-  const warning='Are you sure you want to reset this streak? This clears all planned and completed teams, unfinished teams and skipped solos across every arena. Unfinished teams cannot be recovered. Your rosters, saved teams, shared teams and settings will stay intact.'
+  const warning='Are you sure you want to reset this streak? This removes planned, completed and unfinished teams across every arena. It also unhides all solos, saved teams and duos. Unfinished teams cannot be recovered. Your rosters, saved teams, shared teams and settings will stay intact.'
   if(!await ask(warning,'Reset streak',true))return
   const rotation=$('#resetRotation').checked?Array(3).fill('Unassigned'):state.rotation
   const hasDraft=Object.values(newTeams).some(t=>t.keys.some(Boolean)||hasTeamDetails(t))
-  if(!state.teams.length&&!hasDraft&&!state.skippedSolos?.length&&rotation.every((b,i)=>b===state.rotation[i])){
+  if(!state.teams.length&&!hasDraft&&!state.skippedSolos?.length&&!state.hiddenTeams?.length&&!state.hiddenDuos?.length&&rotation.every((b,i)=>b===state.rotation[i])){
     return
   }
-  const next={...state,teams:[],skippedSolos:[],rotation}
+  const next={...state,teams:[],skippedSolos:[],hiddenTeams:[],hiddenDuos:[],rotation}
   if(!checkpoint('gauntlet reset','undo')){
     notify('Could not save an undo copy. Nothing was reset.')
     return
@@ -2636,19 +2727,37 @@ function parseCommunity(text){
   if(!result.length)throw Error('No valid clears')
   return result
 }
+// Store only public source text. Revalidate on every read before rendering.
+async function previousFeed(key,parse,show){
+  try{
+    const saved=await catalogStore(null,'feed:'+key)
+    if(saved&&Date.now()-saved.at<7*86400000)show(parse(saved.text))
+  }catch{ /* Invalid or unavailable snapshots never block a refresh. */ }
+}
+function saveFeed(key,text){
+  catalogStore({at:Date.now(),text},'feed:'+key).catch(()=>{})
+}
 async function fetchCommunity(){
   if(communityLoading)return
   communityLoading=true
   communityError=false
   try{
+    const parse=text=>groupCommunity(parseCommunity(text.startsWith('[')?JSON.parse(text):text))
+    if(!communityRows)await previousFeed('duos',parse,rows=>{
+      communityRows=rows
+      if(tab===7)showCommunity()
+    })
     const read=async(url,json)=>{
       const response=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000)})
       if(!response.ok)throw Error('Sheet unavailable')
-      return parseCommunity(json?await response.json():await response.text())
+      const text=json?JSON.stringify(await response.json()):await response.text()
+      const rows=parse(text)
+      saveFeed('duos',text)
+      return rows
     }
     // During migration, retain read-only access while the original feed is still public.
     const publicFeed=()=>read(communitySheet+'/gviz/tq?tqx=out:csv&gid=0&headers=1&range=A:V',false)
-    communityRows=groupCommunity(await (communityEndpoint?read(communityEndpoint,true).catch(publicFeed):publicFeed()))
+    communityRows=await (communityEndpoint?read(communityEndpoint,true).catch(publicFeed):publicFeed())
   }catch{communityError=true}
   finally{
     communityLoading=false
@@ -2718,15 +2827,18 @@ document.addEventListener('pointerdown',dismissClearStatus,true)
 document.addEventListener('click',dismissClearStatus,true)
 document.addEventListener('focusin',dismissClearStatus)
 document.addEventListener('keydown',event=>{if(event.key==='Escape')dismissClearStatus(event)})
-function showCommunity(){
+function showCommunity(keep=0){
   if(!communityRows&&!communityError&&!communityLoading)fetchCommunity()
   const list=$('#list'),rotation=soloArenas(),scope=$('#communityArena').value
   const terms=communityText($('#search').value).split(/\s+/).filter(Boolean)
   const taken=assignments()
+  let shown=0
+  const hidden=hiddenControls(list,'hiddenDuos','duos',()=>showCommunity(shown))
   const candidates=[]
   const include=$('#includeUnverified').checked
   for(const group of communityRows||[]){
     if(scope==='rotation'?!rotation.includes(group.boss):scope&&scope!==group.boss)continue
+    if(hidden.ids.size&&hidden.ids.has(duoId(group)))continue
     const versions=include?group.versions:group.versions.filter(v=>!v.unverified)
     const matchesQuery=v=>terms.every(term=>v.search.includes(term)||communityText(v.credit).includes(term))
     if(!versions.some(matchesQuery))continue
@@ -2760,7 +2872,7 @@ function showCommunity(){
   }
   const showArena=matches.some(group=>group.boss!==matches[0].boss)
   $('#heading').innerHTML='<div><h2>Community Duo Clears</h2><small role="status">'+
-    (communityLoading?'Loading clears…':communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
+    (communityLoading?(communityRows?'Refreshing saved clears…':'Loading clears…'):communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
       matches.length+' '+(matches.length===1?'duo':'duos'))+'</small></div>'+
     '<button id="refreshClears" '+(communityLoading?'disabled':'')+'>'+(communityError?'Retry':'Refresh')+'</button>'
   $('#refreshClears').onclick=()=>{fetchCommunity();showCommunity()}
@@ -2770,10 +2882,10 @@ function showCommunity(){
       candidates.length?'No available duos. Matching pairs are outside your roster, already allocated or need review.':
       'No matching duos. Try another pair or change the filters.')+'</p>'
   if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Teams to add clears to your plan.</small>'
-  let shown=0
+  hidden.mount()
   function more(){
     $('#moreClears')?.remove()
-    for(const group of matches.slice(shown,shown+24)){
+    for(const group of matches.slice(shown,Math.max(shown+24,keep))){
       const {boss,versions}=group
       const card=document.createElement('div')
       card.className='team duo'
@@ -2817,14 +2929,15 @@ function showCommunity(){
               return '<button type="button" data-version="'+i+'">'+label+'<small>By '+esc(v.credit)+
                 (v.unverified?' · Unverified':'')+'</small></button>'
             }).join('')+'</details>':'')+
-          '<div class="line">'+clearLinksHTML(c)+'<button '+(block?'disabled':'class="primary"')+'>'+
+          '<div class="line">'+clearLinksHTML(c)+'<button class="hideDuo">Hide</button><button '+(block?'disabled':'class="primary"')+'>'+
             esc(block||'Add to plan')+'</button></div>'
         details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
           group.selected=Number(button.dataset.version)
           displayVersion()
           details.querySelector('summary').focus({preventScroll:true})
         })
-        details.querySelector('.line button').onclick=()=>planCommunity(c)
+        details.querySelector('.hideDuo').onclick=()=>hidden.hide(duoId(group))
+        details.querySelector('.line button:last-child').onclick=()=>planCommunity(c)
       }
       displayVersion()
       list.append(card)
@@ -2988,10 +3101,17 @@ async function retrieveSolos(boss){
   pendingSolos.add(boss)
   soloErrors.delete(boss)
   try{
+    if(!soloIndex.has(boss))await previousFeed(boss,text=>parseSolos(text,boss),names=>{
+      soloIndex.set(boss,names)
+      if(tab===6&&soloArenas().includes(boss))showSolos()
+    })
     async function readTab(query){
       const response=await fetch(soloSheet+'/gviz/tq?tqx=out:csv&'+query,{cache:'no-store',signal:AbortSignal.timeout(20000)})
       if(!response.ok)throw Error('Sheet unavailable')
-      return parseSolos(await response.text(),boss)
+      const text=await response.text()
+      const names=parseSolos(text,boss)
+      saveFeed(boss,text)
+      return names
     }
     const gid=soloTabIds[boss]
     const byName=()=>readTab('sheet='+encodeURIComponent(boss))
@@ -3104,18 +3224,15 @@ function showSolos(){
   const taken=assignments()
   const cards=[]
   const skipped=state.skippedSolos??=[]
-  const skipOpen=$('#skippedSolos')?.open
+  const skipOpen=board.querySelector('.hiddenList[data-section=solos]')?.open
   // Keep arena-specific records so earlier skips and plan backups remain compatible.
   const current=entry=>arenas.includes(entry.boss)
   const skipKeys=[...new Set(skipped.filter(current).map(entry=>entry.key))]
-  const skipPanel='<details id="skippedSolos" '+(skipOpen?'open':'')+'><summary>Skipped solos ('+skipKeys.length+')</summary>'+
-    (skipKeys.length?skipKeys.map((key,i)=>'<div class="line"><span>'+esc(byKey.get(key)?.name||key)+'</span><button data-restore="'+i+'">Restore</button></div>').join('')+
-    '<button id="restoreSkipped">Restore all</button>':'<small>Skip a pair to set it aside for this rotation.</small>')+'</details>'
   const groups=!canBrowse?[]:arenas.map(boss=>{
     const names=soloIndex.get(boss)
     const hidden=new Set(skipped.filter(s=>s.boss===boss).map(s=>s.key))
     const available=arenaSolos(names,taken).available.filter(item=>!hidden.has(item.pair.key))
-    const status=pendingSolos.has(boss)?'Loading clears…':soloErrors.has(boss)?
+    const status=pendingSolos.has(boss)?(names?'Refreshing saved clears…':'Loading clears…'):soloErrors.has(boss)?
       'Could not retrieve solos. Try again.'+(names?' Showing previous results.':''):
       !names?'Loading clears…':!available.length?'No available solos.':''
     return {boss,available,status}
@@ -3137,7 +3254,7 @@ function showSolos(){
       '<div class="mRow mHead"><div>Sync pair</div>'+headers+'</div>'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
         '<div class="mRow"><div class="mPair"><button class="mUnit" data-pair="'+esc(pair.key)+'" aria-expanded="'+!foldedSolos.has(pair.key)+'">'+portrait(pair)+'<b>'+esc(pair.name)+'</b></button>'+
-        '<button class="skipSolo" aria-label="Skip '+esc(pair.name)+'">Skip</button></div>'+
+        '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button></div>'+
         arenas.map(boss=>{
           const clear=byBoss.get(boss)
           if(!clear)return '<div class="mCell"><span class="arenaName">'+esc(boss)+'</span><em>—</em></div>'
@@ -3151,13 +3268,13 @@ function showSolos(){
         }).join('')+'</div>').join('')+'</div>'
   }
   board.innerHTML='<small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small>'+
-    skipPanel+sections+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
+    sections+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
   function restoreSkipped(key){
     state.skippedSolos=skipped.filter(entry=>!current(entry)||(key!==undefined&&entry.key!==key))
     save();showSolos()
   }
-  board.querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>restoreSkipped(skipKeys[b.dataset.restore]))
-  if($('#restoreSkipped'))$('#restoreSkipped').onclick=()=>restoreSkipped()
+  hiddenList(board,'solos',skipKeys,key=>byKey.get(key)?.name||key,restoreSkipped,skipOpen)
+  board.querySelector('.soloCredit').after(board.querySelector('.hiddenList'))
   board.querySelectorAll('.mUnit').forEach(b=>b.onclick=()=>{
     const key=b.dataset.pair
     if(foldedSolos.has(key))foldedSolos.delete(key)
@@ -3295,8 +3412,12 @@ function exchangePairs(team,from,other,dest){
   if(!team.keys.some(Boolean))team.status=1
   for(const row of new Set([team,other]))if(state.teams.includes(row))compactTargets(row)
 }
+const singleLane=matchMedia('(max-width:900px)')
+singleLane.addEventListener('change',()=>{if(tab===3)teams()})
+let swapping=null
 function startSwap(card,t,source){
   const from=Number(source.dataset.slot),key=t.keys[from]
+  swapping={t,from}
   const hint=document.createElement('div')
   hint.className='swapHint'
   hint.setAttribute("role","status")
@@ -3306,7 +3427,9 @@ function startSwap(card,t,source){
   const events=new AbortController()
   function cancel(){
     events.abort()
+    swapping=null
     hint.remove()
+    document.querySelector('.swapPair[aria-pressed=true]')?.setAttribute('aria-pressed','false')
     source.setAttribute('aria-pressed','false')
   }
   document.addEventListener('keydown',e=>{
@@ -3314,7 +3437,7 @@ function startSwap(card,t,source){
   },{signal:events.signal})
   document.addEventListener('click',e=>{
     const button=e.target.closest('button')
-    if(!source.isConnected||t.keys[from]!==key)return cancel()
+    if(tab!==3||t.keys[from]!==key||(!state.teams.includes(t)&&!Object.values(newTeams).includes(t)))return cancel()
     if(button?.matches(".laneTabs button"))return
     const target=button?.closest('.teamCard')
     const other=cardInfo.get(target)?.key
@@ -3399,6 +3522,10 @@ function teams(){
     }
     const boss=state.rotation[i],draft=drafts[i]
     const container=el.querySelector('.teamRows')
+    if(singleLane.matches&&i!==active){
+      container.replaceChildren()
+      return
+    }
     const placeholder=el.querySelector(':scope > .teamCard')
     if(draft)placeholder?.remove()
     else if(!placeholder){
@@ -3422,6 +3549,7 @@ function teams(){
   function bindTeam(el,t,creating){
     const handle=el.querySelector('.dragTeam')
     if(handle)bindDrag(handle,el)
+    if(swapping?.t===t)el.querySelector('.swapPair[data-slot="'+swapping.from+'"]')?.setAttribute('aria-pressed','true')
     el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
     el.querySelectorAll('.swapPair').forEach(btn=>btn.onclick=()=>startSwap(el,t,btn))
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
@@ -3792,6 +3920,7 @@ function exportPlan(){
   for(const card of state.extraCards||[])add('Catalog pair',card.trainerName,card.pokemonName,card)
   add('Backup','Gauntlet Companion','',{
     version:3,rotation:state.rotation,defaultTargets:state.defaultTargets,
+    hiddenTeams:state.hiddenTeams||[],hiddenDuos:state.hiddenDuos||[],
     ignoreSoloInvestment:!!state.ignoreSoloInvestment,
     teamSort:state.teamSort||'added',reverseTeams:!!state.reverseTeams,completedLast:!!state.completedLast,skippedSolos:state.skippedSolos||[],
     roster:state.roster!=null,eggRoster:state.eggRoster!=null,records:rows.length-1
@@ -3841,7 +3970,17 @@ function readBackupCSV(text,check){
     if(teamSort!==undefined){
       check(['added','size','custom'].includes(teamSort)&&typeof reverseTeams==='boolean'&&typeof completedLast==='boolean')
       check(Array.isArray(skippedSolos)&&skippedSolos.every(s=>s&&typeof s.key==='string'&&typeof s.boss==='string'))
-      plan.preferences={teamSort,reverseTeams,completedLast,skippedSolos}
+      const {hiddenTeams=[],hiddenDuos=[]}=config
+      for(const ids of [hiddenTeams,hiddenDuos]){
+        check(Array.isArray(ids))
+        for(const id of ids){
+          check(typeof id==='string')
+          const [arena,keys]=JSON.parse(id)
+          check(typeof arena==='string'&&Array.isArray(keys)&&keys.length>=1&&keys.length<=3&&
+            keys.every(k=>typeof k==='string'&&k)&&id===hiddenId(arena,keys))
+        }
+      }
+      plan.preferences={teamSort,reverseTeams,completedLast,skippedSolos,hiddenTeams,hiddenDuos}
       if(typeof config.ignoreSoloInvestment==='boolean')plan.preferences.ignoreSoloInvestment=config.ignoreSoloInvestment
     }
     plan.drafts={}
@@ -3940,7 +4079,7 @@ async function restore(event){
       for(const [boss,draft] of Object.entries(plan.drafts))drafts[boss]=readTeam(draft,new Set())
     }
     const message=migration?
-      'Replace both rosters, battles, Saved Teams, rotation and target order'+(plan.preferences?', including team sorting and skipped solos':'')+'? This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
+      'Replace both rosters, battles, Saved Teams, rotation and target order'+(plan.preferences?', including team sorting and hidden entries':'')+'? This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
       full?
       'Replace both rosters, battles and Saved Teams? Settings will stay unchanged. This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
       'Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
@@ -3950,6 +4089,7 @@ async function restore(event){
     const next={...state,teams,library}
     if(full)Object.assign(next,{roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation
+    if(full)Object.assign(next,{hiddenTeams:[],hiddenDuos:[],skippedSolos:[]})
     if(migration)Object.assign(next,plan.preferences,{rotation:plan.rotation,defaultTargets:plan.defaultTargets})
     if(!checkpoint('plan restore'))return
     try{localStorage.setItem(storageKey,JSON.stringify(next))}
@@ -4026,7 +4166,7 @@ function trackerEggs(rows) {
 // Public Tracker data only. Keep browser plans and ownership in their own store.
 const day=86400000
 let snapshot,checking,updateMessage='',lastCheck=0
-function catalogStore(value){
+function catalogStore(value,key='current'){
   return new Promise((resolve,reject)=>{
     const open=indexedDB.open('gauntlet-tracker-v1',1)
     open.onupgradeneeded=()=>open.result.createObjectStore('catalog')
@@ -4035,7 +4175,7 @@ function catalogStore(value){
       const db=open.result
       const tx=db.transaction('catalog',value?'readwrite':'readonly')
       const store=tx.objectStore('catalog')
-      const request=value?store.put(value,'current'):store.get('current')
+      const request=value?store.put(value,key):store.get(key)
       tx.oncomplete=()=>resolve(request.result)
       tx.onabort=()=>reject(tx.error)
       db.close()
@@ -4151,6 +4291,9 @@ async function startCatalog(){
   window.addEventListener('online',background)
 }
 const catalogReady=startCatalog()
+if('serviceWorker' in navigator&&window.isSecureContext){
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
+}
 
 
 </script></html>
