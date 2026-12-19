@@ -137,7 +137,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .run b,.badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .run select{font-size:13px}
 .edit,.links button{padding:6px 9px;border:none;color:var(--link)}
-.edit{min-height:40px}
+.edit{min-height:40px;min-width:40px;display:grid;place-items:center}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:90px;padding:6px 2px;background:var(--inset);border-color:var(--line);font-size:12px;font-weight:450}
 .slot .face{width:min(72px,82%);height:auto;aspect-ratio:1}
@@ -249,6 +249,8 @@ article>.face{width:64px;height:64px}
 .links{display:flex;justify-content:space-between;gap:0}
 .links .loadSaved{width:25%}
 .battleTools{display:contents}
+.links .teamNotes{display:grid;place-items:center;flex:0 0 40px;min-height:44px;background:transparent}
+.teamNotes svg{width:19px;height:19px}
 .battle .battleTools>*{flex:1;min-width:0}
 .links button{padding-inline:0;line-height:1.2}
 .markUsed{display:flex;justify-content:center;align-items:center;gap:5px;cursor:pointer;min-height:44px;font-weight:650}
@@ -276,10 +278,10 @@ article>.face{width:64px;height:64px}
 #defaultOrder{display:block;margin:6px 0;width:100%}
 #playerName{display:block;width:100%;font-size:16px;margin-top:5px}
 #settingsMessage{color:var(--link)}
-@media(max-width:520px){
-  #heading:has(.teamSort){display:grid;grid-template-columns:auto minmax(0,1fr)}
-  #heading>.markUsed{grid-column:1/-1;justify-self:start}
-  #heading:has(.teamSort) small{text-align:right}
+#teamOrder:not([hidden]){display:flex;align-items:center;gap:16px;margin-bottom:12px}
+@media(max-width:600px){
+  #teamOrder:not([hidden]){flex-direction:column;align-items:stretch;gap:0}
+  #teamOrder .markUsed{justify-content:flex-start}
 }
 .links .loadSaved,.complete .links .loadSaved{background:#155651;color:white;padding:6px 2px;line-height:1.15}
 .links a{display:grid;place-items:center;line-height:1.2}
@@ -299,11 +301,11 @@ article>.face{width:64px;height:64px}
 .savedLinks,.savedActions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .savedActions button{padding:10px}
 .deleteSaved{color:var(--danger)}
-#savedName,#savedSearch,.sourceTeam{width:100%;margin:6px 0}
+#savedSearch,.sourceTeam{width:100%;margin:6px 0}
 #savedChoices{display:grid;gap:12px;margin-top:12px}
 @media(max-width:650px){
  nav button{max-width:23%;line-height:1.2;padding:10px 1px;min-height:54px}
- #savedSearch,#savedName{font-size:16px}
+ #savedSearch{font-size:16px}
 }
 @media(max-width:380px){
  .links>*{font-size:11px}
@@ -437,6 +439,13 @@ dialog,textarea{background:var(--surface)}
   align-items:start;justify-items:center;text-align:center;gap:0;min-width:0;overflow-wrap:anywhere;
   padding:10px 4px;border-left:1px solid var(--line);font-size:14px}
 .mCell .arenaName{grid-row:1;display:none}
+.mCell .soloTitle,.mCell button.soloNotes{grid-row:1;align-self:start;position:relative;width:100%;min-height:40px;margin:0;padding:0;border:0;background:transparent;color:var(--link);font-size:inherit;font-weight:650;line-height:18px;container-type:inline-size}
+.mCell button.soloNotes{display:flex;justify-content:center;align-items:flex-start;padding-right:20px}
+.soloNotes svg{position:absolute;right:0;top:0;width:18px;height:18px}
+.soloNotes span{font-size:clamp(10px,calc(155cqi / var(--letters)),1em)}
+.soloAdvice{padding:12px;margin-top:12px;overflow-wrap:anywhere}
+.soloAdvice p{white-space:pre-wrap;margin:8px 0 0}
+.soloDifficulty{font-size:21px;margin-bottom:6px}
 .mCell b{grid-row:2;line-height:1.5}
 .mCell .clearLevel{grid-row:3;padding:2px 0}
 .mCell .clearLinks{grid-row:4;justify-content:center;align-items:center;gap:6px;font-size:13px;min-height:28px}
@@ -487,7 +496,7 @@ dialog,textarea{background:var(--surface)}
 @media(max-width:900px){.mPair{grid-column:1/-1}}
 @media(min-width:901px){.mPair{grid-row:span 6;flex-direction:column;padding:0 0 8px}}
 
-@media(max-width:600px){.teamSort{grid-column:1/-1}.run:has(.dragTeam){gap:4px}}
+@media(max-width:600px){.run:has(.dragTeam){gap:4px}}
 #commander:not([hidden]){display:flex;flex-direction:column;align-items:center;gap:8px;margin:14px auto 10px;padding:0;border:0;background:transparent;color:var(--text);font-size:15px}
 #commanderSlot{display:grid;place-items:center;width:92px;height:92px;box-sizing:border-box}
 .commanderArt .face{width:100%;height:100%;font-size:22px;line-height:1}
@@ -535,7 +544,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <main class="frame">
 <section id="hero">
 
-<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.6</span></h1>
+<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.7</span></h1>
 </div></section>
 <button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
@@ -550,12 +559,19 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <input id="sharedFile" type="file" accept=".csv,text/csv" hidden>
 <small>View battles from a Companion CSV on this device. Your teams and roster stay separate.</small>
 <div id="sharedFilters" hidden>
-<input id="sharedSearch" type="search" placeholder="Search sync pairs" aria-label="Search shared sync pairs">
+<input id="sharedSearch" type="search" maxlength="50" placeholder="Search sync pairs" aria-label="Search shared sync pairs">
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
 <label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label>
 </div></section>
-<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
-<div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section><div id="list"></div>
+<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
+<div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
+<div id="teamOrder" hidden>
+  <div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
+    <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
+  </div>
+  <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>
+</div>
+<div id="list"></div>
 <footer>
 <template id="creditText">
 <h2>Credits and info</h2>
@@ -1649,10 +1665,19 @@ function syncCards(container,items,bind,empty=''){
     next=el.nextElementSibling
   }
 }
+// Keep navigation with this history entry, alongside the browser's scroll position.
+function rememberView(){
+  const previous=history.state?.companionView
+  if(previous?.tab===tab&&previous.active===active&&previous.shared===viewingShared)return
+  try{
+    history.replaceState({...history.state,companionView:{tab,active,shared:viewingShared}},'')
+  }catch{ /* Navigation still works when history updates are restricted. */ }
+}
 function switchTab(i){
   if(tab===5&&i!==5)pauseGauge()
   $('#libraryFilters')?.remove()
   tab=i
+  rememberView()
   const groups=[[3,4,6,7],[0,1],[2,5]]
   const current=groups.find(group=>group.includes(i))
   function buttons(ids,selected){
@@ -1737,6 +1762,7 @@ function render(){
   $('#sharedPanel').hidden=!shared
   if(tab===4)$('#tools').style.display=shared?'none':'flex'
   $('#trackerIntro').hidden=shared||tab===5||tab===7||(Boolean(roster)&&tab!==0)
+  $('#teamOrder').hidden=tab!==3
   $('#runStats').hidden=shared||(tab!==3&&tab!==4)
   $('#list').classList.toggle('board',tab===3||tab===6)
   if(tab===5)return renderGauge()
@@ -1824,11 +1850,27 @@ function savedSummary(t){
   return t.keys.filter(Boolean).map(k=>byKey.get(k)?.name||'Unavailable pair').join(' · ')
 }
 const linkNames=['Grids','Reference']
+const teamLimits={Grids:500,Reference:250,note:500}
+function exceedsTeamLimits(team){
+  return Object.entries(teamLimits).some(([key,max])=>team[key]?.length>max)
+}
+// A truncated URL may still look valid. Reject oversized pastes before native clipping.
+document.addEventListener('paste',event=>{
+  const field=event.target
+  if(!field.matches?.('article input[maxlength]:not([type=search]),article textarea[maxlength]')||!event.clipboardData)return
+  const text=event.clipboardData.getData('text/plain')
+  const selected=field.selectionEnd-field.selectionStart
+  if(field.value.length-selected+text.length<=field.maxLength)return
+  event.preventDefault()
+  field.setCustomValidity('Paste cancelled. Maximum length is '+field.maxLength+' characters.')
+  field.reportValidity()
+  field.setCustomValidity('')
+})
 function linkFields(team,prefix=''){
   return linkNames.map(k=>'<div class="linkField"><label for="'+prefix+k+'">'+k+'</label>'+
     '<button type="button" data-clip="copy" aria-label="Copy '+k+'">Copy</button>'+
     '<button type="button" data-clip="paste" aria-label="Paste '+k+'">Paste</button>'+
-    '<input type="url" pattern="https?://.+" placeholder="https://" id="'+prefix+k+'" value="'+esc(team[k]||'')+'">'+
+    '<input type="url" maxlength="'+teamLimits[k]+'" pattern="https?://.+" placeholder="https://" id="'+prefix+k+'" value="'+esc(team[k]||'')+'">'+
     '<small role="status"></small></div>').join('')
 }
 function normalizeTeamLink(value){
@@ -1842,6 +1884,26 @@ async function readLink(){
   return text.replace(/^https?:/i,scheme=>scheme.toLowerCase())
 }
 function attachFields(){
+  const notes=$('article textarea')
+  const counter=document.createElement('small')
+  notes.after(counter)
+  notes.oninput=()=>{
+    counter.hidden=notes.value.length<notes.maxLength*.8
+    counter.textContent=notes.value.length+' / '+notes.maxLength
+  }
+  notes.oninput()
+  // Existing longer backup values can stay unchanged, but new edits must fit.
+  $('article form').addEventListener('submit',event=>{
+    for(const field of event.currentTarget.querySelectorAll('[maxlength]')){
+      if(field.value.length<=field.maxLength||field.value===field.defaultValue)continue
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      field.setCustomValidity('Use up to '+field.maxLength+' characters.')
+      field.reportValidity()
+      field.setCustomValidity('')
+      return
+    }
+  })
   document.querySelectorAll('article .linkField').forEach(field=>{
     const input=field.querySelector('input'),message=field.querySelector('small')
     const copy=field.querySelector('[data-clip=copy]')
@@ -1862,6 +1924,7 @@ function attachFields(){
           const text=await readLink()
           if(!field.isConnected||input.value!==before)return
           if(!text){message.textContent='Copy one HTTP or HTTPS link first.';return}
+          if(text.length>input.maxLength){message.textContent='Link exceeds '+input.maxLength+' characters.';return}
           input.value=text
           input.oninput()
           message.textContent='Pasted. Save to keep changes.'
@@ -1893,16 +1956,16 @@ function saveToLibrary(t,existing=false){
   if(!t.keys.some(Boolean))return
   const title=existing?t.title:t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')
   openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2><p>'+esc(savedSummary(t))+'</p>'+
-    '<form><label>Team name<input id="savedName" required maxlength="120" pattern=".*\\S.*" value="'+esc(title.slice(0,120))+'"></label>'+
+    '<form>'+
     linkFields(t,'saved')+
-    '<label>Notes<textarea id="savedNote">'+esc(t.note||'')+'</textarea></label>'+
+    '<label>Notes<textarea maxlength="500" id="savedNote">'+esc(t.note||'')+'</textarea></label>'+
     '<button class="primary">Save team</button></form>')
   attachFields()
   $('article form').onsubmit=async e=>{
     e.preventDefault()
     const copy=structuredClone(t)
     delete copy.customRank
-    copy.title=$('#savedName').value.trim()
+    copy.title=existing?title:title.slice(0,120)
     copy.status=1
     copy.note=$('#savedNote').value
     for(const k of ['Grids','Reference'])copy[k]=$('#saved'+k).value
@@ -2018,6 +2081,7 @@ function sharedBattles(text){
   const readTeam=teamReader(check,byKey,true)
   return plan.teams.map(raw=>{
     const t=readTeam(raw,new Set())
+    if(exceedsTeamLimits(t))throw new RangeError('Shared team exceeds the limits of 500 grid, 250 video or 500 note characters.')
     delete t.customRank
     for(const key of t.keys.filter(Boolean)){
       const x=byKey.get(key)
@@ -2075,6 +2139,7 @@ function showShared(){
 }
 function selectLibrary(shared){
   viewingShared=shared
+  rememberView()
   $('#libraryFilters')?.remove()
   $('#search').value=''
   render()
@@ -2100,7 +2165,7 @@ $('#sharedFile').onchange=async e=>{
     sharedRows=rows
     resetSharedFilters()
     if(tab===4&&viewingShared)showShared()
-  }catch{notify('Could not read this plan. Use an original Companion CSV with known pairs and valid links.')}
+  }catch(error){notify(error instanceof RangeError?error.message:'Could not read this plan. Use an original Companion CSV with known pairs and valid links.')}
   finally{button.disabled=$('#sharedClear').disabled=false}
 }
 $('#sharedClear').onclick=()=>{
@@ -2145,7 +2210,7 @@ function savedTeams(){
   }else refresh()
 }
 function chooseSaved(t){
-  openEditor('<h2>Load saved team</h2><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><select id="loadFilters" aria-label="Filter saved teams by arena"></select><div id="savedChoices"></div>')
+  openEditor('<h2>Load saved team</h2><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" maxlength="50" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><select id="loadFilters" aria-label="Filter saved teams by arena"></select><div id="savedChoices"></div>')
   const search=$('#savedSearch')
   const refresh=()=>displaySaved($('#savedChoices'),search,t)
   search.oninput=searchHandler(refresh)
@@ -2287,6 +2352,7 @@ function slotBox(t,j){
     '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>'+
     '<button class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(label)+'"></button></div>'
 }
+const notepadIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="18" rx="2"/><path d="M8 2v4m8-4v4M8 11h8m-8 4h8m-8 4h4"/></svg>'
 function battle(t,i,n){
   const creating=i===undefined
   const heading=creating?'<strong>New team</strong>':n?'<b>#'+String(n).padStart(2,'0')+'</b><strong>'+statusLabel(t)+'</strong>':'<strong>Draft</strong>'
@@ -2295,10 +2361,12 @@ function battle(t,i,n){
   return '<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'+
     '<div class="run">'+(n&&state.teamSort==='custom'?'<button class="dragTeam" aria-label="Reorder team '+n+'" title="Drag or use arrow keys">⠿</button>':'')+heading+
     '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>'+(creating?'Add team':'Save team')+'</button>'+
-    '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+n)+'">•••</button></div>'+
+    '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+n)+'">'+
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+
+    '<path d="M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM14 6l4 4"/></svg></button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
-    (t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
     '<div class="links"><div class="battleTools"><label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(t.keys.some(Boolean)?'':'disabled')+'> Used</label>'+quickLinks(t)+'</div>'+
+    (t.note?.trim()?'<button class="teamNotes" aria-label="View team notes" aria-haspopup="dialog">'+notepadIcon+'</button>':'')+
     (creating?'<button class="loadSaved">Load saved</button>':'')+'</div></section>'
 }
 function validOrder(order){
@@ -2328,7 +2396,7 @@ function renderCommander(){
 $('#commander').onclick=()=>{
   openEditor('<h2>Gauntlet Commander</h2>'+
     (state.commanderKey?'<button id="removeCommander">Remove commander</button>':'')+
-    '<input type="search" id="commanderSearch" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon">'+
+    '<input type="search" maxlength="50" id="commanderSearch" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon">'+
     '<div id="commanderChoices"></div><button id="commanderMore" hidden>Show more</button>')
   const search=$('#commanderSearch'),choices=$('#commanderChoices'),more=$('#commanderMore')
   const pairs=[...catalog.pairs].sort((a,b)=>a.name.localeCompare(b.name))
@@ -2386,13 +2454,13 @@ async function resetGauntlet(){
 }
 // Match the community service's contributor restrictions.
 function validContributor(name){
-  return name.length<=48&&!/^[=+@'-]|[\x00-\x1f\x7f<>\u202a-\u202e\u2066-\u2069]/.test(name)
+  return name.length<=20&&!/^[=+@'-]|[\x00-\x1f\x7f<>\u202a-\u202e\u2066-\u2069]/.test(name)
 }
 function settings(){
   const orders=['123','132','213','231','312','321']
   openEditor('<h2>Companion settings</h2>'+
-    '<label>Your name (optional)<input id="playerName" type="text" maxlength="48" autocomplete="off" aria-describedby="nameInfo"></label>'+
-    '<small id="nameInfo" role="status">Used for public clear credits and CSV filenames.</small>'+
+    '<label>Your name (optional)<input id="playerName" type="text" maxlength="20" autocomplete="off" aria-describedby="nameInfo"></label>'+
+    '<small id="nameInfo" role="status">Up to 20 characters. Used for public clear credits and CSV filenames.</small>'+
     '<div class="themeControl"><input type="checkbox" id="darkMode" aria-labelledby="darkModeText"><span id="darkModeText">Dark mode</span></div><div class="themeControl"><input type="checkbox" id="showCommander" aria-labelledby="showCommanderText"><span id="showCommanderText">Display Gauntlet Commander</span></div><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
@@ -2404,7 +2472,7 @@ function settings(){
   playerName.oninput=()=>{
     const name=playerName.value.trim()
     const valid=validContributor(name)
-    info.textContent=valid?hint:'Invalid name. Avoid leading symbols and angle brackets. The previous setting will be kept.'
+    info.textContent=valid?hint:'Use up to 20 characters. Avoid leading symbols and angle brackets. The previous setting will be kept.'
     playerName.setAttribute('aria-invalid',String(!valid))
   }
   playerName.onchange=()=>{
@@ -2490,9 +2558,9 @@ function shareDuo(t){
     '<p>'+mark+' Grid and video links are required.</p>'+
     '<p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
-    '<label>Contributor name (optional)<input maxlength="48" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
-    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="url" required maxlength="4096" name="grid" value="'+esc(clearLink(t.Grids,'grid'))+'"></label>'+
-    '<label>Video · YouTube or X post '+mark+'<input type="url" required maxlength="4096" name="video" value="'+esc(clearLink(t.Reference,'video'))+'"></label>'+
+    '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
+    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="url" required maxlength="500" name="grid" value="'+esc(clearLink(t.Grids,'grid'))+'"></label>'+
+    '<label>Video · YouTube or X post '+mark+'<input type="url" required maxlength="250" name="video" value="'+esc(clearLink(t.Reference,'video'))+'"></label>'+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
@@ -2502,8 +2570,9 @@ function shareDuo(t){
     if(!communityEndpoint||button.disabled)return
     const fields=new FormData(form)
     const credit=fields.get('credit').trim()||'Anonymous'
+    if(fields.get('grid').length>500||fields.get('video').length>250)return message.textContent='Use up to 500 characters for grids and 250 for videos.'
     const grid=clearLink(fields.get('grid').trim(),'grid'),video=clearLink(fields.get('video').trim(),'video')
-    if(!validContributor(credit))return message.textContent='Enter a contributor name without leading symbols.'
+    if(!validContributor(credit))return message.textContent='Use up to 20 characters without leading symbols.'
     if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
     if(!video)return message.textContent='Paste an HTTPS YouTube video or X post link.'
     if(units.some(u=>'level' in u&&(!Number.isInteger(u.level)||u.level<1||u.level>10)))
@@ -2610,10 +2679,9 @@ function planCommunity(clear){
     t.keys[t.targets.indexOf(i+1)]=key
     if(!byKey.get(key).species)t.members[key]={level,ex,exr}
   })
-  t.title=clear.credit+' duo'
   t.Grids=clear.grid
   t.Reference=clear.video
-  t.note=[clear.unverified?'Unverified':'',clear.credit,clear.units.map(u=>u.name+' '+u.inv).join(' + '),
+  t.note=[clear.unverified?'Unverified':'',clear.units.map(u=>u.name+' '+u.inv).join(' + '),
     clear.uncertain?'Target order uncertain':'',visibleClearReview(clear)].filter(Boolean).join(' · ')
   loadTeam(t)
 }
@@ -2847,12 +2915,16 @@ function parseSolos(text,boss){
   const rows=quotedRows(text,ok=>{if(!ok)throw Error('Invalid sheet')})
   if(!rows[1]?.[1]?.startsWith(boss+' ')||rows[2]?.[1]!=='Sync Pair'||rows[2][3]!=='Move level & Upgrades')throw Error('Unexpected arena sheet')
   const names=new Map()
+  const headers=rows[2].map(v=>v.trim().replace(/\s+/g,' ').toLowerCase())
+  const icons=headers.findIndex(h=>h==='difficulty icons'||h==='difficulty')
+  const advice=headers.indexOf('requirements and advice to solo')
   for(const row of rows.slice(3)){
     const label=row[1]?.trim()
     const req=soloRequirement(row[3]||'')
     if(!label||!req)continue
     if(!names.has(label))names.set(label,[])
     names.get(label).push({...req,...clearLinks(row),investment:row[3].trim(),
+      difficulty:row[icons]?.trim()||'',advice:row[advice]?.trim()||'',
       pairLevel:/^Level\s*#?$/i.test(rows[2][4]?.trim())?row[4]?.trim():''})
   }
   if(!names.size)throw Error('No clears')
@@ -2905,8 +2977,9 @@ function chooseClear(rating,clears){
   }
   const selected=preferred(clears)
   if(!selected||!Number.isFinite(level(selected.clear)))return selected
-  const other=preferred(clears.filter(c=>level(c)>=140&&level(c)<level(selected.clear)&&
-    lowerSoloInvestment(c,selected.clear)))
+  const other=preferred(clears.filter(c=>level(c)>=140&&level(c)<=level(selected.clear)&&
+    (lowerSoloInvestment(c,selected.clear)||
+      (level(c)<level(selected.clear)&&!lowerSoloInvestment(selected.clear,c)))))
   // Annotate a copy so the sheet cache stays independent of the current roster.
   if(other)selected.clear={...selected.clear,lowerClear:other.clear}
   return selected
@@ -2956,6 +3029,28 @@ document.addEventListener('click',event=>{
 function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
   return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
+}
+function soloNotes(clear){
+  const rows=clear.lowerClear?[clear,clear.lowerClear]:[clear]
+  if(!rows.some(c=>c.difficulty||c.advice))return []
+  return rows.map(c=>({
+    heading:clear.lowerClear?c.investment+' · Lv. '+c.pairLevel:'',
+    difficulty:c.difficulty,
+    advice:c.advice||(!c.difficulty?'No notes listed.':'')
+  }))
+}
+function soloPlanNote(clear){
+  return soloNotes(clear).map(c=>
+    [c.heading,c.difficulty,c.advice].filter(Boolean).join('\n')
+  ).join('\n\n')
+}
+function showSoloNotes({clear}){
+  openEditor(soloNotes(clear).map(c=>
+    '<section class="soloAdvice">'+
+    (c.heading?'<strong>'+esc(c.heading)+'</strong>':'')+
+    (c.difficulty?'<div class="soloDifficulty" aria-label="Difficulty">'+esc(c.difficulty)+'</div>':'')+
+    (c.advice?'<p>'+esc(c.advice)+'</p>':'')+'</section>'
+  ).join(''))
 }
 function clearInfo(clear){
   const other=clear.lowerClear
@@ -3047,9 +3142,13 @@ function showSolos(){
         '<button class="skipSolo" aria-label="Skip '+esc(pair.name)+'">Skip</button></div>'+
         arenas.map(boss=>{
           const clear=byBoss.get(boss)
-          const start='<div class="mCell"><span class="arenaName">'+esc(boss)+'</span>'
-          if(!clear)return start+'<em>—</em></div>'
-          cards.push({boss,pair})
+          if(!clear)return '<div class="mCell"><span class="arenaName">'+esc(boss)+'</span><em>—</em></div>'
+          const hasNotes=soloNotes(clear).length
+          const start='<div class="mCell">'+(hasNotes?
+            '<button class="soloNotes" data-card="'+cards.length+'" aria-haspopup="dialog" aria-label="Notes for '+esc(pair.name)+' · '+esc(boss)+'">'+
+            '<span style="--letters:'+boss.length+'">'+esc(boss)+'</span>'+notepadIcon+'</button>':
+            '<span class="soloTitle">'+esc(boss)+'</span>')
+          cards.push({boss,pair,clear})
           return start+clearInfo(clear)+'<button class="addSolo" aria-label="Add '+esc(pair.name)+' · '+esc(boss)+'">Add</button></div>'
         }).join('')+'</div>').join('')+'</div>'
   }
@@ -3075,10 +3174,11 @@ function showSolos(){
     save();showSolos()
   })
   $('#retrieve').onclick=()=>{arenas.forEach(retrieveSolos);showSolos()}
+  board.querySelectorAll('.soloNotes').forEach(button=>button.onclick=()=>showSoloNotes(cards[button.dataset.card]))
   board.querySelectorAll('.addSolo').forEach((button,i)=>button.onclick=()=>{
-    const {boss,pair:x}=cards[i]
+    const {boss,pair:x,clear}=cards[i]
     if(assignments().has(x.id)||!isOwned(x))return
-    state.teams.push(newTeam(boss))
+    state.teams.push({...newTeam(boss),Grids:clear.grid||'',Reference:clear.video||'',note:soloPlanNote(clear)})
     assignPair(state.teams.length-1,x.key)
     showSolos()
     confirmationNotice('Added '+x.name+' to '+boss+'.')
@@ -3236,6 +3336,7 @@ function startSwap(card,t,source){
   },{capture:true,signal:events.signal})
 }
 function teams(){
+  rememberView()
   setup()
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
@@ -3244,11 +3345,7 @@ function teams(){
   dashboard();recoveryControls()
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
-  // Keep native selects mounted and focused while the browser dismisses its picker.
-  if(!$('#teamSort'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'+
-    '<div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>'+
-    '<button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="'+!!state.reverseTeams+'">'+(state.reverseTeams?'↓':'↑')+'</button></div>'+
-    '<label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>'
+  if(!$('#teamCount'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'
   $('#teamCount').textContent=done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total'
   $('#reverseTeams').setAttribute('aria-pressed',String(!!state.reverseTeams))
   $('#reverseTeams').textContent=state.reverseTeams?'↓':'↑'
@@ -3343,6 +3440,8 @@ function teams(){
       save();teams()
     }
     if(creating)el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
+    const notes=el.querySelector('.teamNotes')
+    if(notes)notes.onclick=()=>openEditor('<p class="note">'+esc(t.note)+'</p>')
     attachQuickLinks(el,()=>editRun(t))
     el.querySelector('.edit').onclick=()=>editRun(t)
     el.querySelectorAll('.slot').forEach((btn,j)=>btn.onclick=()=>isOwned(byKey.get(t.keys[j]))?editMember(t,j):picker(t,j))
@@ -3356,7 +3455,7 @@ function openEditor(html){
 function finish(){save();modal.close();teams()}
 function picker(t,j){
   if(t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
-  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2>'+'<input type="search" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div>')
+  openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2>'+'<input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div>')
   if(t.keys[j]&&!isOwned(byKey.get(t.keys[j]))){
     $('article').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
@@ -3476,7 +3575,7 @@ function editRun(t){
   openEditor('<h2>'+(creating?'Edit new team':'Edit battle')+'</h2><form>'+
     (creating?'':'<label>Opponent<select id="opponent">'+options([...new Set(state.rotation)].filter(b=>b!=='Unassigned'||b===t.boss),t.boss)+'</select></label>')+
     linkFields(t)+
-    '<label>Notes<textarea id="note">'+esc(t.note||'')+'</textarea></label>'+
+    '<label>Notes<textarea maxlength="500" id="note">'+esc(t.note||'')+'</textarea></label>'+
     '<button class="primary">Save</button> <button type="button" id="delete">'+(creating?'Clear draft':'Delete team')+'</button></form>')
   attachFields()
   $('#delete').onclick=async()=>{
@@ -3848,7 +3947,9 @@ async function restore(event){
       full?
       'Replace both rosters, battles and Saved Teams? Settings will stay unchanged. This CSV contains '+teams.length+' battles and '+library.length+' saved teams.':
       'Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
-    if(!await ask(message,'Restore'))return
+    const warning=[...teams,...library,...Object.values(drafts)].some(exceedsTeamLimits)?
+      ' Some fields exceed current limits. Restore their full contents?':''
+    if(!await ask(message+warning,'Restore'))return
     const next={...state,teams,library}
     if(full)Object.assign(next,{roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation
@@ -3869,8 +3970,12 @@ setup()
 const requestedArena=new URLSearchParams(location.search).get('arena')
 const linkedArena=openGauge&&catalog.bosses.find(b=>b.name===requestedArena)
 resetSharedFilters()
-switchTab(openGauge?5:3)
-if(linkedArena)resetGauge(linkedArena)
+const lastView=history.state?.companionView
+if([0,1,2].includes(lastView?.active))active=lastView.active
+viewingShared=lastView?.shared===true
+const initialTab=Number.isInteger(lastView?.tab)&&tabs[lastView.tab]?lastView.tab:(openGauge?5:3)
+switchTab(initialTab)
+if(initialTab===5&&linkedArena)resetGauge(linkedArena)
 
 function assert(ok,msg){if(!ok)throw Error(msg)}
 
