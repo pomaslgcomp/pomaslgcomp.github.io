@@ -2339,7 +2339,7 @@ function removePair(t,j){
   if(state.teams.includes(t))compactTargets(t)
   if(!t.keys.some(Boolean)){
     t.status=1
-    if(!hasTeamDetails(t))state.teams=state.teams.filter(team=>team!==t)
+    state.teams=state.teams.filter(team=>team!==t)
   }
   finish()
 }
@@ -2975,7 +2975,7 @@ function chooseClear(rating,clears){
   }
   const selected=preferred(clears)
   if(!selected||!Number.isFinite(level(selected.clear)))return selected
-  const other=preferred(clears.filter(c=>level(c)>=140&&level(c)<=level(selected.clear)&&
+  const other=preferred(clears.filter(c=>Number.isFinite(level(c))&&level(c)>=140&&
     (lowerSoloInvestment(c,selected.clear)||
       (level(c)<level(selected.clear)&&!lowerSoloInvestment(selected.clear,c)))))
   // Annotate a copy so the sheet cache stays independent of the current roster.
