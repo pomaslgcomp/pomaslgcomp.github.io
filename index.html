@@ -54,11 +54,12 @@ body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,s
 header{background:#103735;color:white}
 #resetGauntlet{color:var(--danger);border-color:var(--danger)}
 #resetOptions[hidden]{display:none}
+#heading #soloOptions{margin-bottom:0}
 #ignoreLabel{font-size:14px;justify-content:flex-start}
 
 .top,strong,nav,#tools,#heading,.line{display:flex;align-items:center;gap:12px}
 .top,#heading,.line{justify-content:space-between}
-#heading #retrieve{margin-right:auto;margin-left:6px}
+#heading #retrieve{margin-left:6px}
 .top{height:74px;font-size:19px}
 button,input,select{font:inherit;font-size:14px;color:inherit;padding:11px 15px;background:var(--surface);border:1px solid var(--line);border-radius:9px;min-width:0}
 button,select{cursor:pointer}button{font-weight:650}
@@ -141,7 +142,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .boss span{background:#fff2;border-radius:20px;min-width:27px;text-align:center;font-size:13px}
 .teamCard{background:var(--surface);border:1px solid var(--line);padding:0 10px;margin-bottom:7px;border-radius:0 0 10px 10px}
 .battle+.battle,.newTeam+.battle{border-radius:10px}
-.run b,.badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .run select{font-size:13px}
 .edit,.links button{padding:6px 9px;border:none;color:var(--link)}
 .edit{min-height:40px;min-width:40px;display:grid;place-items:center}
@@ -155,10 +156,10 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .badge{top:3px;left:4px;background:var(--surface)}
 .vacant{border:1px dashed #adc5b8;color:var(--muted)}.vacant span{font-size:22px}
 .newTeam{margin-bottom:14px;border-color:var(--link)}
-.teamCard .slots{grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;grid-auto-rows:110px;max-width:408px;margin-inline:auto}
-.teamCard .slotBox .face{width:100%}
+:is(.teamCard,.savedCard) .slots{grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;grid-auto-rows:110px;max-width:408px;margin-inline:auto}
+:is(.teamCard,.savedCard) .slotBox .face{width:100%}
 .teamCard .saveTeam{min-width:76px}
-.links{padding:2px}
+.links{padding:2px 0}
 .links>*{font-size:12px;min-width:0;text-align:center;min-height:36px;line-height:24px}
 .note{overflow-wrap:anywhere;margin:6px;font-size:13px;white-space:pre-wrap}
 .legend,.others{grid-column:1/-1;flex-wrap:wrap;gap:10px 18px;padding:14px;background:var(--surface);border-radius:12px;font-size:13px}
@@ -253,12 +254,18 @@ article>.face{width:64px;height:64px}
 .dropPair:hover{background:transparent}
 .dropPair:hover::before{background:#991c2c}
 .run strong{flex:1;font-size:13px}
+button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:6px;flex:1;min-height:44px;padding:6px 0;border:none;background:transparent;color:inherit;font-size:13px;text-align:left;line-height:1.35;overflow-wrap:anywhere}
+.teamToggle svg{width:16px;height:16px;flex:none}
+.teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.compactRow{display:flex;align-items:center;gap:6px}
+.teamCard .markUsed{font-size:13px;flex:none;min-height:44px}
+.compactRow .dragTeam{padding-inline:5px}
 .links{display:flex;justify-content:space-between;gap:0}
-.links .loadSaved{width:25%}
+.newTeam .loadSaved{flex:1}
 .battleTools{display:contents}
 .links .teamNotes{display:grid;place-items:center;flex:0 0 40px;min-height:44px;background:transparent}
 .teamNotes svg{width:19px;height:19px}
-.battle .battleTools>*{flex:1;min-width:0}
+.teamCard .battleTools>*{flex:1;min-width:0}
 .links button{padding-inline:0;line-height:1.2}
 .markUsed{display:flex;justify-content:center;align-items:center;gap:5px;cursor:pointer;min-height:44px;font-weight:650}
 .markUsed input{margin:0;width:19px;height:19px;accent-color:#203e60}
@@ -271,7 +278,7 @@ article>.face{width:64px;height:64px}
 
 .battle.complete,.usedPair,#choices .usedPair{background:var(--used);border-color:#97cda1;color:var(--usedText)}
 .complete .run{background:var(--usedHeader);color:var(--usedText);margin:0 -10px 5px;padding:0 10px;border-radius:7px}
-.complete .run b,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
+.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
 .markUsed input{accent-color:#257346}
 .plannedPair,#choices .plannedPair{background:var(--warning);border-color:#e7c95b;color:var(--amber)}
@@ -285,9 +292,9 @@ article>.face{width:64px;height:64px}
 #defaultOrder{display:block;margin:6px 0;width:100%}
 #playerName{display:block;width:100%;font-size:16px;margin-top:5px}
 #settingsMessage{color:var(--link)}
-#teamOrder:not([hidden]){display:flex;align-items:center;gap:16px;margin-bottom:12px}
+#teamOrder:not([hidden]),#soloOptions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:12px}
 @media(max-width:600px){
-  #teamOrder:not([hidden]){flex-direction:column;align-items:stretch;gap:0}
+  #teamOrder:not([hidden]),#soloOptions{flex-direction:column;align-items:stretch;gap:0}
   #teamOrder .markUsed{justify-content:flex-start}
 }
 .links .loadSaved,.complete .links .loadSaved{background:#155651;color:white;padding:6px 2px;line-height:1.15}
@@ -301,10 +308,28 @@ article>.face{width:64px;height:64px}
 #sharedFilters:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #sharedFilters input[type=search],#sharedArena{flex:1 1 180px;font-size:16px}
 #sharedPanel .markUsed{font-size:14px}
-.savedCard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-wrap:anywhere}
-.savedCard h3,.savedCard p{margin:5px 0 12px}
-.savedCard p{font-size:14px}
-.savedCard .slot{cursor:default;padding-top:18px}
+.foldControl.markUsed{grid-column:1/-1;justify-content:flex-start;margin:0;font-size:14px}
+.listToggle.teamToggle{width:100%;flex:none}
+.listToggle small,.mUnit small{display:block;color:var(--muted);font-weight:500}
+.savedCard,.team.duo{align-self:start}
+.savedCard.folded,.team.folded{padding:5px 12px}
+.team.folded{gap:0}
+.duoDetails:empty{display:none}
+.team .line .listToggle{flex:1;overflow-wrap:anywhere}
+.team .listToggle small{font-size:12px}
+.sourceEntry{border:2px solid var(--muted);border-radius:10px;padding:0 8px;margin:6px 0}
+.savedCard p{font-size:14px;margin:0}
+.savedCard .savedLinks,.savedCard .savedActions{margin:0}
+.team.savedCard:not(.folded){padding:0 10px;gap:0}
+.savedCard .slot{border:1px solid var(--line);border-radius:9px;text-align:center}
+.savedCard .slot.vacant{border-style:dashed}
+.savedCard .run .listToggle{flex:1;width:auto}
+.savedCard .run .applySaved{flex:none}
+.savedCard .savedActions{gap:6px;padding:6px 0;flex-wrap:wrap}
+.savedCard .savedActions button{flex:1;padding:8px 4px;font-size:12px}
+.savedCard .savedActions:empty,.savedCard .links:empty{display:none}
+.savedCard .savedLinks>a,.savedCard .savedLinks>.quickLink{flex:1;font-size:12px}
+.savedCard .note{margin:6px 0}
 .savedLinks,.savedActions{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
 .savedActions button{padding:10px}
 .deleteSaved{color:var(--danger)}
@@ -327,7 +352,7 @@ article>.face{width:64px;height:64px}
 .sourceTeam .badge{top:0;left:0;z-index:1}
 .sourceTeam small{grid-column:1/-1;overflow-wrap:anywhere}
 #libraryFilters,#loadFilters{max-width:100%;min-height:42px}
-#loadFilters{width:100%}
+#loadFilters{width:100%;margin-left:0}
 @media(max-width:500px){#tools #libraryFilters,#loadFilters{width:100%;flex-basis:100%;font-size:16px}}
 #confirmation{width:min(420px,92vw);overflow-wrap:anywhere}
 #confirmation.deleting{border:2px solid var(--danger);box-shadow:0 8px 28px #0005}
@@ -470,7 +495,8 @@ dialog,textarea{background:var(--surface)}
 .mCell .arenaName{display:block;font-weight:bold;color:var(--link);padding-bottom:5px}
 .mCell button{width:82%;padding:6px}
 }
-.soloCredit{display:block;grid-column:1/-1;margin:4px 0 12px}
+.soloCredit{margin-right:auto;white-space:nowrap}
+@media(max-width:360px){#heading #retrieve{margin-left:0;padding-inline:8px}.soloCredit{font-size:12px}}
 
 
 .top strong{width:auto}
@@ -482,7 +508,7 @@ dialog,textarea{background:var(--surface)}
 .menuPanel #credits{width:100%;margin-top:6px}
 .menuPanel .imports>*{width:100%;margin:0}
 .menuPanel #settings,.menuPanel #importBtn,#sourceFilter{width:100%}
-.sourceTeam{border:2px solid var(--muted)}
+.sourceTeam{margin-top:0}
 .dragTeam{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;font-size:22px;padding:3px 9px}
 .dragging{opacity:.45}
 .battle{position:relative}
@@ -491,8 +517,10 @@ dialog,textarea{background:var(--surface)}
 .hiddenList summary{cursor:pointer;font-weight:bold}
 .hiddenList .line{margin:8px 0}
 .mUnit{border:0;color:inherit;white-space:normal;min-width:0;background:var(--soft)}
-.mUnit:after{content:'▾';margin-left:auto}
-.mUnit[aria-expanded=false]:after{content:'▸'}
+.mPair .mUnit.teamToggle{background:var(--soft);font-size:14px}
+.mRow.folded .mPair{grid-column:1/-1;flex-direction:row;padding:0 8px 0 0}
+.mRow.folded .mUnit{text-align:left}
+.mRow.folded .mUnit b{text-align:left}
 .mPair:has([aria-expanded=false])~.mCell{display:none}
 .clearLevel,.lowerClear{display:block}
 .lowerClear{color:var(--muted);margin-top:5px;line-height:1.35;white-space:normal}
@@ -524,12 +552,12 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .duoOptions button{width:100%;text-align:left;background:var(--soft);margin:3px 0;overflow-wrap:anywhere}
 .duoOptions small{display:block;margin-top:4px}
 .duo .line:last-child{margin-top:auto}
-.duo .line{flex-wrap:wrap;gap:6px}
+.team .line{flex-wrap:wrap;gap:6px}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
 #communityFilters:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
 #includeUnverified{margin:0}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
-@media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}.duo{padding:12px}}
+@media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
 #shareDuo .requiredMark{color:var(--danger);font-weight:800}
 #shareDuo .shareSummary{background:var(--inset);padding:10px;border-radius:8px;overflow-wrap:anywhere}
 #shareDuo .shareSummary small{display:block}
@@ -551,7 +579,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <main class="frame">
 <section id="hero">
 
-<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.7</span></h1>
+<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.8</span></h1>
 </div></section>
 <button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
@@ -577,6 +605,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
   </div>
   <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>
+  <label class="markUsed"><input type="checkbox" id="expandTeams"> Expand all</label>
 </div>
 <div id="list"></div>
 <footer>
@@ -1029,6 +1058,7 @@ function ask(message,label,reset=false){
 $('#forget').onclick=async()=>{
   if(await ask('Clear the saved roster, active teams, Saved Teams and shared teams on this browser?','Clear data')){
     for(const kind of ['undo','backup'])localStorage.removeItem(recoveryKey(kind))
+    listOverrides.clear()
     localStorage.removeItem(sharedKey);sharedRows=[];resetSharedFilters();viewingShared=false
     newTeams={};state={roster:null,teams:[]};active=0;notify('');save();switchTab(0)
   }
@@ -2062,25 +2092,112 @@ async function loadTeam(t,into){
   modal.close()
   save();switchTab(3)
 }
-function portraitSlots(t,shared=false){
+function portraitSlots(t){
   return t.targets.map((rank,j)=>{
     const key=t.keys[j],x=byKey.get(key),m=t.members[key]
     return '<span class="slot"><span class="badge">'+rank+'</span>'+
-      (shared&&x?.data?portrait(x,m.level,m.exr,m.ex,{stars:m.ex?6:Number(x.data.syncPairRarity)}):
-       x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'—')+'</span>'
+      (x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'—')+'</span>'
   }).join('')
+}
+function savedUnits(t,shared=false){
+  return '<div class="slots">'+t.targets.map((rank,j)=>{
+    const key=t.keys[j],x=byKey.get(key),m=t.members[key]||{}
+    if(!x)return '<span class="slot vacant">'+(key?'Unavailable pair':'Target '+rank)+'</span>'
+    const rating=shared?{stars:m.ex?6:Number(x.data?.syncPairRarity)}:ratingFor(x)
+    const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
+    const label=esc('Target '+rank+': '+x.name+(level?' · '+levelLabel(level):''))
+    return '<span class="slotBox"><span class="slot" role="img" title="'+label+'" aria-label="'+label+'">'+
+      '<span class="badge">'+rank+'</span>'+portrait(x,level,role,m.ex,rating)+'</span></span>'
+  }).join('')+'</div>'
+}
+function savedLinks(t,links){
+  return '<div class="links savedLinks">'+links+(t.note?.trim()?
+    '<button class="teamNotes" aria-label="Team notes" aria-expanded="false">'+notepadIcon+'</button>':'')+'</div>'
+}
+// Each list has one saved default. Row overrides last through filtering and sorting.
+// Preserve the original stored collapse flags. Only explicit false means expanded.
+const listOverrides=new Map()
+const disclosureArrow='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+function foldControls(container,section){
+  if(!listOverrides.has(section))listOverrides.set(section,new Set())
+  const exceptions=listOverrides.get(section)
+  const updates=[]
+  const label=document.createElement('label')
+  label.className='markUsed foldControl'
+  label.innerHTML='<input type="checkbox"> Expand all'
+  const box=label.firstElementChild
+  box.checked=state.collapsedLists?.[section]===false
+  box.dataset.list=section
+  box.onchange=()=>{
+    state.collapsedLists={...state.collapsedLists,[section]:!box.checked}
+    exceptions.clear()
+    save()
+    updates.forEach(update=>update())
+  }
+  container.prepend(label)
+  return (card,key,button,draw)=>{
+    function update(){
+      const folded=box.checked===exceptions.has(key)
+      card.classList.toggle('folded',folded)
+      button.setAttribute('aria-expanded',String(!folded))
+      draw(folded)
+    }
+    button.onclick=()=>{
+      if(!exceptions.delete(key))exceptions.add(key)
+      update()
+    }
+    updates.push(update)
+    update()
+  }
+}
+function foldTeam(bind,card,t,draw,heading=t.boss){
+  const toggle=document.createElement('button')
+  toggle.className='teamToggle listToggle'
+  const body=document.createElement('div')
+  const header=document.createElement('div')
+  header.className='line'
+  header.innerHTML='<b>'+esc(t.boss)+'</b>'
+  header.append(toggle)
+  body.className='savedBody'
+  card.append(header,body)
+  const names=t.keys.filter(Boolean).map(key=>esc(byKey.get(key)?.name||'Unavailable pair'))
+  bind(card,savedId(t),toggle,folded=>{
+    header.className=folded?'line':'run'
+    header.replaceChildren(toggle)
+    if(folded)header.insertAdjacentHTML('afterbegin','<b>'+esc(t.boss)+'</b>')
+    toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):esc(heading))+'</span>'
+    body.replaceChildren()
+    if(folded)return
+    draw(body)
+    const apply=body.querySelector('.applySaved')
+    apply.className='applySaved saveTeam'
+    header.append(apply)
+    const edit=body.querySelector('.editSaved')
+    if(edit){
+      edit.classList.add('edit')
+      edit.setAttribute('aria-label','Edit saved team')
+      edit.innerHTML=editIcon
+      header.append(edit)
+    }
+    const notes=body.querySelector('.teamNotes')
+    if(notes)notes.onclick=()=>{
+      if(!card.closest('dialog'))return openEditor('<p class="note">'+esc(t.note)+'</p>')
+      const existing=body.querySelector('.note')
+      if(existing)existing.remove()
+      else notes.parentElement.insertAdjacentHTML('afterend','<p class="note">'+esc(t.note)+'</p>')
+      notes.setAttribute('aria-expanded',String(!existing))
+    }
+  })
 }
 function savedCard(t,into){
   const blocked=loadBlocker(t,into)
-  const slots=portraitSlots(t)
   const links=into?['Grids','Reference'].filter(k=>t[k]).map(k=>'<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+k+' ↗</a>').join(' '):quickLinks(t)
-  return '<section class="savedCard"><small>'+esc(t.boss)+'</small><h3>'+esc(t.title)+'</h3>'+
-    '<div class="slots">'+slots+'</div><p>'+esc(savedSummary(t))+'</p>'+
-    (links?'<div class="savedLinks">'+links+'</div>':'')+(t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
+  return savedUnits(t)+
+    savedLinks(t,links)+
     (blocked?'<small>'+esc(blocked)+'</small>':'')+
     '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>'+(into?'Load':'Add to plan')+'</button>'+
     (!into&&bosses.includes(t.boss)?'<button class="shareSaved">Share clear</button>':'')+
-    (into?'':'<button class="hideSaved">Hide</button><button class="editSaved">Edit</button><button class="deleteSaved">Delete</button>')+'</div></section>'
+    (into?'':'<button class="hideSaved">Hide</button><button class="editSaved">Edit</button><button class="deleteSaved">Delete</button>')+'</div>'
 }
 function arenaFilters(select,refresh){
   select.innerHTML='<option value="">All arenas</option><option value="rotation">Current rotation</option>'+
@@ -2141,24 +2258,28 @@ function displaySaved(container,search,into){
   const terms=search.value.trim().toLowerCase().split(/\s+/)
   const rows=state.library.filter(t=>!hidden.ids.has(savedId(t))&&(arena==='rotation'?state.rotation.includes(t.boss):!arena||arena===t.boss)&&terms.every(q=>[t.title,t.boss,t.note,savedSummary(t)].join(' ').toLowerCase().includes(q)))
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
-  container.innerHTML=rows.map(t=>savedCard(t,into)).join('')||
+  container.innerHTML='<section class="team savedCard"></section>'.repeat(rows.length)||
     (state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
   hidden.mount()
-  container.querySelectorAll('.savedCard').forEach((el,i)=>{
+  const bind=foldControls(container,into?'load':'saved')
+  container.querySelectorAll('.savedCard').forEach((card,i)=>{
     const t=rows[i]
-    el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
-    if(into)return
-    attachQuickLinks(el,()=>saveToLibrary(t,true))
-    const share=el.querySelector('.shareSaved')
-    if(share)share.onclick=()=>shareDuo(t)
-    el.querySelector('.hideSaved').onclick=()=>hidden.hide(savedId(t))
-    el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
-    el.querySelector('.deleteSaved').onclick=async()=>{
-      if(!await ask('Delete “'+t.title+'” from Saved Teams? Active battles will stay unchanged.','Delete'))return
-      if(!checkpoint('saved team deletion','undo'))return
-      state.library.splice(state.library.indexOf(t),1)
-      save();render()
-    }
+    foldTeam(bind,card,t,el=>{
+      el.innerHTML=savedCard(t,into)
+      el.querySelector('.applySaved').onclick=()=>loadTeam(t,into)
+      if(into)return
+      attachQuickLinks(el,()=>saveToLibrary(t,true))
+      const share=el.querySelector('.shareSaved')
+      if(share)share.onclick=()=>shareDuo(t)
+      el.querySelector('.hideSaved').onclick=()=>hidden.hide(savedId(t))
+      el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
+      el.querySelector('.deleteSaved').onclick=async()=>{
+        if(!await ask('Delete “'+t.title+'” from Saved Teams? Active battles will stay unchanged.','Delete'))return
+        if(!checkpoint('saved team deletion','undo'))return
+        state.library.splice(state.library.indexOf(t),1)
+        save();render()
+      }
+    })
   })
 }
 // The viewer stores only battle snapshots. Never restore a visitor's backup into state.
@@ -2214,21 +2335,22 @@ function showShared(){
   })
   $('#heading').innerHTML='<h2>Shared Teams</h2><small role="status">'+(loaded?rows.length+' of '+sharedRows.length+' battles':'Read only')+'</small>'
   const list=$('#list')
-  list.innerHTML=rows.map(t=>{
-    const blocked=loadBlocker(t)
-    const links=linkNames.filter(k=>t[k]).map(k=>
-      '<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+k+' · '+esc(new URL(t[k]).hostname)+' ↗</a>').join(' ')
-    return '<section class="savedCard"><small>'+statusLabel(t)+'</small><h3>'+esc(t.boss)+'</h3>'+
-      '<div class="slots">'+portraitSlots(t,true)+'</div><p>'+esc(savedSummary(t))+'</p>'+
-      (links?'<div class="savedLinks">'+links+'</div>':'')+(t.note?'<p class="note">'+esc(t.note)+'</p>':'')+
-      (blocked?'<small>'+esc(blocked)+'</small>':'')+
-      '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>Add to teams</button>'+
-      '<button class="keepShared">Save</button></div></section>'
-  }).join('')||(loaded?'<p>No matching battles.</p>':'')
+  list.innerHTML='<section class="team savedCard"></section>'.repeat(rows.length)||(loaded?'<p>No matching battles.</p>':'')
+  const bind=foldControls(list,'shared')
   list.querySelectorAll('.savedCard').forEach((card,i)=>{
     const t=rows[i]
-    card.querySelector('.applySaved').onclick=()=>loadTeam({...t,title:savedSummary(t)})
-    card.querySelector('.keepShared').onclick=()=>saveToLibrary(t)
+    foldTeam(bind,card,t,body=>{
+      const blocked=loadBlocker(t)
+      const links=linkNames.filter(k=>t[k]).map(k=>
+        '<a href="'+esc(t[k])+'" target="_blank" rel="noopener noreferrer">'+k+' · '+esc(new URL(t[k]).hostname)+' ↗</a>').join(' ')
+      body.innerHTML=savedUnits(t,true)+
+        savedLinks(t,links)+
+        (blocked?'<small>'+esc(blocked)+'</small>':'')+
+        '<div class="savedActions"><button class="applySaved primary" '+(blocked?'disabled':'')+'>Add to teams</button>'+
+        '<button class="keepShared">Save</button></div>'
+      body.querySelector('.applySaved').onclick=()=>loadTeam({...t,title:savedSummary(t)})
+      body.querySelector('.keepShared').onclick=()=>saveToLibrary(t)
+    },t.boss+' · '+statusLabel(t))
   })
 }
 function selectLibrary(shared){
@@ -2257,6 +2379,7 @@ $('#sharedFile').onchange=async e=>{
     try{localStorage.setItem(sharedKey,JSON.stringify(rows))}
     catch{return notify('Could not store these shared teams. Check browser storage.')}
     sharedRows=rows
+    listOverrides.delete("shared")
     resetSharedFilters()
     if(tab===4&&viewingShared)showShared()
   }catch(error){notify(error instanceof RangeError?error.message:'Could not read this plan. Use an original Companion CSV with known pairs and valid links.')}
@@ -2284,8 +2407,7 @@ function savedTeams(){
     const groups=new Map()
     rows.forEach((t,i)=>{
       if(!groups.has(t.boss))groups.set(t.boss,[])
-      groups.get(t.boss).push('<button class="sourceTeam" data-index="'+i+'">'+portraitSlots(t)+
-        '<small>'+esc(savedSummary(t))+'</small></button>')
+      groups.get(t.boss).push('<div class="sourceEntry" data-index="'+i+'"></div>')
     })
     const sections=Array.from(groups,([boss,buttons])=>
       '<section class="sourceArena"><h3>'+esc(boss)+'</h3>'+buttons.join('')+'</section>')
@@ -2295,7 +2417,22 @@ function savedTeams(){
       for(const section of document.querySelectorAll('.sourceArena'))
         section.hidden=!!e.target.value&&section.querySelector('h3').textContent!==e.target.value
     }
-    document.querySelectorAll('.sourceTeam').forEach(btn=>btn.onclick=()=>saveToLibrary(rows[btn.dataset.index]))
+    if(sections.length){
+      const bind=foldControls($('.pickerBody'),'source')
+      document.querySelectorAll('.sourceEntry').forEach(card=>{
+        const t=rows[card.dataset.index]
+        const toggle=document.createElement('button')
+        toggle.className='teamToggle listToggle'
+        toggle.innerHTML=disclosureArrow+'<span>'+esc(savedSummary(t))+'</span>'
+        card.append(toggle)
+        bind(card,savedId(t),toggle,folded=>{
+          card.querySelector('.sourceTeam')?.remove()
+          if(folded)return
+          card.insertAdjacentHTML('beforeend','<button class="sourceTeam">'+portraitSlots(t)+'<small>Save team</small></button>')
+          card.lastElementChild.onclick=()=>saveToLibrary(t)
+        })
+      })
+    }
   }
   const refresh=()=>displaySaved($('#list'),$('#search'))
   if(!$('#libraryFilters')){
@@ -2446,22 +2583,37 @@ function slotBox(t,j){
     '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>'+
     '<button class="dropPair" data-slot="'+j+'" aria-label="Remove '+esc(label)+'"></button></div>'
 }
+const editIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+
+    '<path d="M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM14 6l4 4"/></svg>'
 const notepadIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="18" rx="2"/><path d="M8 2v4m8-4v4M8 11h8m-8 4h8m-8 4h4"/></svg>'
-function battle(t,i,n){
+// Individual exceptions follow the team through sorting without changing plan data.
+let teamExceptions=new WeakSet()
+function battle(t,i){
   const creating=i===undefined
-  const heading=creating?'<strong>New team</strong>':n?'<b>#'+String(n).padStart(2,'0')+'</b><strong>'+statusLabel(t)+'</strong>':'<strong>Draft</strong>'
+  const populated=t.keys.some(Boolean)
+  const collapsible=!creating&&populated
+  const compact=collapsible&&((state.collapseTeams===false)===teamExceptions.has(t))
   const kind=creating?'newTeam':'battle'
   const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
-  return '<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'+
-    '<div class="run">'+(n&&state.teamSort==='custom'?'<button class="dragTeam" aria-label="Reorder team '+n+'" title="Drag or use arrow keys">⠿</button>':'')+heading+
+  const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
+  const names=collapsible?esc(savedSummary(t)):''
+  const drag=collapsible&&state.teamSort==='custom'?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
+  const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Used</label>'
+  const heading=collapsible?
+    '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
+    disclosureArrow+
+    '<span>'+(compact?t.keys.filter(Boolean).map(k=>esc(byKey.get(k)?.name||'Unavailable pair')).join('<br>'):statusLabel(t))+'</span></button>':
+    '<strong>'+(creating?'New team':'Draft')+'</strong>'
+  if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
+  return start+'<div class="run">'+drag+heading+
     '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>'+(creating?'Add team':'Save team')+'</button>'+
-    '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+n)+'">'+
-    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+
-    '<path d="M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16zM14 6l4 4"/></svg></button></div>'+
+    '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+names)+'">'+
+    editIcon+'</button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
-    '<div class="links"><div class="battleTools"><label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(t.keys.some(Boolean)?'':'disabled')+'> Used</label>'+quickLinks(t)+'</div>'+
+    '<div class="links">'+(creating?'<button class="loadSaved">Load saved</button>':'')+
+    '<div class="battleTools">'+quickLinks(t)+'</div>'+
     (t.note?.trim()?'<button class="teamNotes" aria-label="View team notes" aria-haspopup="dialog">'+notepadIcon+'</button>':'')+
-    (creating?'<button class="loadSaved">Load saved</button>':'')+'</div></section>'
+    used+'</div></section>'
 }
 function validOrder(order){
   return Array.isArray(order)&&order.length===3&&targets.every(n=>order.includes(n))
@@ -2541,7 +2693,7 @@ async function resetGauntlet(){
   state=next
   newTeams={}
   active=0
-  foldedSolos.clear()
+  listOverrides.clear()
   teams()
 }
 // Match the community service's contributor restrictions.
@@ -2616,9 +2768,22 @@ function clearLink(value, kind){
     if(poma[1]==='team')return /(?:^|&)v[012]=\d{6,12}(?:&|$)/.test(params)?value:''
     return /(?:^|&)g=[\w%+=.-]+(?:&|$)/.test(params)?value:''
   }
-  const post=value.match(/^https:\/\/(?:www\.)?x\.com\/(\w{1,15}|i\/web)\/status\/(\d{1,22})(?:\/video\/\d+)?\/?(?:[?#].*)?$/)
+  // Only direct resource paths. Rebuild links on the original host, dropping tracking parameters.
+  if(/https?:\/\//i.test(value.slice(8)))return ''
+  const nico=value.match(/^https:\/\/(?:(?:www\.|sp\.)?nicovideo\.jp\/watch\/|nico\.ms\/)((?:sm|so|nm)\d{1,12})\/?(?:[?#].*)?$/)
+  const bili=value.match(/^https:\/\/(?:www\.|m\.)?bilibili\.com\/video\/(BV[A-Za-z0-9]{10}|av\d{1,14})\/?(?:[?#].*)?$/)
+  if(nico||bili){
+    const start=value.match(/[?&]t=(\d{1,7})(?=[&#]|$)/)
+    const part=bili&&value.match(/[?&]p=([1-9]\d{0,4})(?=[&#]|$)/)
+    const params=[part&&'p='+part[1],start&&'t='+start[1]].filter(Boolean)
+    const base=nico?'https://www.nicovideo.jp/watch/'+nico[1]:'https://www.bilibili.com/video/'+bili[1]
+    return base+(params.length?'?'+params.join('&'):'')
+  }
+  const reddit=value.match(/^https:\/\/(?:www\.|old\.)?reddit\.com\/r\/pokemonmasters\/comments\/([a-z0-9]{5,12})(?:\/[a-z0-9_-]+)?\/?(?:[?#].*)?$/i)
+  if(reddit)return 'https://www.reddit.com/r/PokemonMasters/comments/'+reddit[1].toLowerCase()+'/'
+  const post=value.match(/^https:\/\/(?:www\.)?(?:x|twitter|fixvx|vxx|fxx)\.com\/(\w{1,15}|i\/web)\/status\/(\d{1,22})(?:\/video\/\d+)?\/?(?:[?#].*)?$/)
   if(post)return 'https://x.com/'+post[1]+'/status/'+post[2]
-  const watch=value.match(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^#]*&)?v=|(?:shorts|live)\/)|youtu\.be\/)([\w-]{11})(?:[?#&].*)?$/)
+  const watch=value.match(/^https:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?(?:[^#]*&)?v=|(?:watch|shorts|live|embed)\/)|youtu\.be\/)([\w-]{11})(?:[?#&].*)?$/)
   if(!watch)return ''
   const time=value.match(/[?&#](?:t|start)=([^&#]*)/)
   if(time&&!/^(?:\d{1,7}|(?:\d+h)?(?:\d+m)?(?:\d+s)?)$/.test(time[1]))return ''
@@ -2652,7 +2817,7 @@ function shareDuo(t){
     '<div class="shareSummary">'+summary+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
     '<label>Grid · Brybry or PoMaTools '+mark+'<input type="url" required maxlength="500" name="grid" value="'+esc(clearLink(t.Grids,'grid'))+'"></label>'+
-    '<label>Video · YouTube or X post '+mark+'<input type="url" required maxlength="250" name="video" value="'+esc(clearLink(t.Reference,'video'))+'"></label>'+
+    '<label>Video · YouTube, X/Twitter, NicoNico, Bilibili or r/PokemonMasters '+mark+'<input type="url" required maxlength="250" name="video" value="'+esc(clearLink(t.Reference,'video'))+'"></label>'+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
@@ -2666,7 +2831,7 @@ function shareDuo(t){
     const grid=clearLink(fields.get('grid').trim(),'grid'),video=clearLink(fields.get('video').trim(),'video')
     if(!validContributor(credit))return message.textContent='Use up to 20 characters without leading symbols.'
     if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
-    if(!video)return message.textContent='Paste an HTTPS YouTube video or X post link.'
+    if(!video)return message.textContent='Use one HTTPS video link from YouTube, NicoNico or Bilibili, or a direct X/Twitter or r/PokemonMasters post.'
     if(units.some(u=>'level' in u&&(!Number.isInteger(u.level)||u.level<1||u.level>10)))
       return message.textContent='Investment unavailable. Check your roster or update the team in Teams and save it again.'
     if(units.some(u=>u.exr&&!u.ex))return message.textContent='EX Role requires EX. Update the team in Teams and save it again.'
@@ -2886,13 +3051,14 @@ function showCommunity(keep=0){
       'No matching duos. Try another pair or change the filters.')+'</p>'
   if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Teams to add clears to your plan.</small>'
   hidden.mount()
+  const bind=foldControls(list,'duos')
   function more(){
     $('#moreClears')?.remove()
     for(const group of matches.slice(shown,Math.max(shown+24,keep))){
       const {boss,versions}=group
       const card=document.createElement('div')
       card.className='team duo'
-      card.innerHTML='<div class="line">'+(showArena?'<b>'+esc(boss)+'</b>':'')+'<small></small><div class="duoStatus"><button type="button" aria-expanded="false"></button><span hidden></span></div></div>'
+      card.innerHTML='<div class="line">'+(showArena?'<b>'+esc(boss)+'</b>':'')+'<button type="button" class="teamToggle listToggle"></button><div class="duoStatus"><button type="button" aria-expanded="false"></button><span hidden></span></div></div>'
       const badge=card.querySelector('.duoStatus button'),tip=badge.nextElementSibling
       tip.id='clearStatus'+shown
       badge.setAttribute('aria-describedby',tip.id)
@@ -2900,7 +3066,7 @@ function showCommunity(keep=0){
         tip.hidden=!tip.hidden
         badge.setAttribute('aria-expanded',String(!tip.hidden))
       }
-      const credit=card.querySelector('small')
+      const toggle=card.querySelector('.listToggle')
       const details=document.createElement('div')
       details.className='duoDetails'
       details.setAttribute('aria-live','polite')
@@ -2908,7 +3074,6 @@ function showCommunity(keep=0){
       function displayVersion(){
         const c=versions[group.selected],block=communityBlocker(c,taken)
         const review=visibleClearReview(c)
-        credit.textContent='By '+c.credit
         tip.hidden=true
         badge.setAttribute('aria-expanded','false')
         const unverified=c.unverified
@@ -2917,6 +3082,10 @@ function showCommunity(keep=0){
           (unverified?'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v6m0 4h0"/>':'<path d="M4 12l5 5L20 6"/>')+'</svg>'
         tip.textContent=unverified?'Unverified — This submission is awaiting moderator approval. Its grid and video links have not been reviewed. Open at your own risk.':
           'Verified — A moderator has reviewed and approved this clear for the database.'
+        const folded=card.classList.contains('folded')
+        const names=c.units.map(u=>esc(byKey.get(u.key)?.name||u.name))
+        toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):'')+'<small>By '+esc(c.credit)+'</small></span>'
+        if(folded){details.replaceChildren();return}
         details.innerHTML=
           c.units.map(u=>{
             const x=byKey.get(u.key)
@@ -2942,7 +3111,7 @@ function showCommunity(keep=0){
         details.querySelector('.hideDuo').onclick=()=>hidden.hide(duoId(group))
         details.querySelector('.line button:last-child').onclick=()=>planCommunity(c)
       }
-      displayVersion()
+      bind(card,duoId(group),toggle,displayVersion)
       list.append(card)
       shown++
     }
@@ -3180,7 +3349,6 @@ function clearInfo(clear){
   return '<b>'+esc(clear.investment)+'</b><small class="clearLevel">'+
     (clear.pairLevel?'Lv. '+esc(clear.pairLevel):'Level unlisted')+'</small>'+clearLinksHTML(clear)+note
 }
-const foldedSolos=new Set()
 function arenaSolos(names,taken){
   if(!names)return {available:[],missed:0}
   const matches=new Map()
@@ -3217,7 +3385,8 @@ function showSolos(){
   const retrieving=arenas.some(b=>pendingSolos.has(b))
   $('#heading').innerHTML='<h2>Solos</h2><button id="retrieve" '+(retrieving||!canBrowse||!arenas.length?'disabled':'')+'>'+
     (retrieving?'Loading…':'Refresh')+'</button>'+
-    '<label class="markUsed" id="ignoreLabel"><input id="ignoreInvestment" type="checkbox" '+(state.ignoreSoloInvestment?'checked':'')+'>Ignore roster investment</label>'
+    '<small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small>'+
+    '<div id="soloOptions"><label class="markUsed" id="ignoreLabel"><input id="ignoreInvestment" type="checkbox" '+(state.ignoreSoloInvestment?'checked':'')+'>Ignore roster investment</label></div>'
   $('#ignoreInvestment').onchange=e=>{
     state.ignoreSoloInvestment=e.target.checked
     save()
@@ -3256,7 +3425,7 @@ function showSolos(){
     sections='<div class="matrix" style="--n:'+groups.length+'">'+
       '<div class="mRow mHead"><div>Sync pair</div>'+headers+'</div>'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
-        '<div class="mRow"><div class="mPair"><button class="mUnit" data-pair="'+esc(pair.key)+'" aria-expanded="'+!foldedSolos.has(pair.key)+'">'+portrait(pair)+'<b>'+esc(pair.name)+'</b></button>'+
+        '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'" data-arenas="'+esc([...byBoss.keys()].join(' · '))+'"></button>'+
         '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button></div>'+
         arenas.map(boss=>{
           const clear=byBoss.get(boss)
@@ -3270,19 +3439,20 @@ function showSolos(){
           return start+clearInfo(clear)+'<button class="addSolo" aria-label="Add '+esc(pair.name)+' · '+esc(boss)+'">Add</button></div>'
         }).join('')+'</div>').join('')+'</div>'
   }
-  board.innerHTML='<small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small>'+
-    sections+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
+  board.innerHTML=sections+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
   function restoreSkipped(key){
     state.skippedSolos=skipped.filter(entry=>!current(entry)||(key!==undefined&&entry.key!==key))
     save();showSolos()
   }
   hiddenList(board,'solos',skipKeys,key=>byKey.get(key)?.name||key,restoreSkipped,skipOpen)
-  board.querySelector('.soloCredit').after(board.querySelector('.hiddenList'))
-  board.querySelectorAll('.mUnit').forEach(b=>b.onclick=()=>{
-    const key=b.dataset.pair
-    if(foldedSolos.has(key))foldedSolos.delete(key)
-    else foldedSolos.add(key)
-    b.setAttribute('aria-expanded',String(!foldedSolos.has(key)))
+  const bind=foldControls($('#soloOptions'),'solos')
+  $('#soloOptions').prepend($('#ignoreLabel'))
+  board.querySelectorAll('.mUnit').forEach(button=>{
+    const pair=byKey.get(button.dataset.pair)
+    bind(button.closest('.mRow'),pair.key,button,folded=>{
+      button.innerHTML=disclosureArrow+(folded?'':portrait(pair))+'<b>'+esc(pair.name)+
+        (folded?'<small>'+esc(button.dataset.arenas)+'</small>':'')+'</b>'
+    })
   })
   board.querySelectorAll('.skipSolo').forEach(button=>button.onclick=()=>{
     const key=button.previousElementSibling.dataset.pair
@@ -3441,7 +3611,7 @@ function startSwap(card,t,source){
   document.addEventListener('click',e=>{
     const button=e.target.closest('button')
     if(tab!==3||t.keys[from]!==key||(!state.teams.includes(t)&&!Object.values(newTeams).includes(t)))return cancel()
-    if(button?.matches(".laneTabs button"))return
+    if(button?.matches(".laneTabs button,.teamToggle[aria-expanded=false]"))return
     const target=button?.closest('.teamCard')
     const other=cardInfo.get(target)?.key
     const dest=button?.matches('.swapPair')?Number(button.dataset.slot):
@@ -3490,6 +3660,12 @@ function teams(){
     state.reverseTeams=!state.reverseTeams
     updateOrder()
   }
+  $('#expandTeams').checked=state.collapseTeams===false
+  $('#expandTeams').onchange=e=>{
+    state.collapseTeams=!e.target.checked
+    teamExceptions=new WeakSet()
+    updateOrder()
+  }
   $('#completedLast').checked=!!state.completedLast
   $('#completedLast').onchange=e=>{
     state.completedLast=e.target.checked
@@ -3534,18 +3710,18 @@ function teams(){
     else if(!placeholder){
       container.insertAdjacentHTML('beforebegin','<div class="teamCard"><p>Choose an arena above to add a team.</p></div>')
     }
-    // Keep row IDs and battle numbers tied to the original plan.
+    // Keep row IDs tied to the original plan.
     const entries=[],notes=[]
     state.teams.forEach((t,index)=>{
       // Show legacy unassigned battles only once.
       if(t.boss!==boss||state.rotation.indexOf(boss)!==i)return
       const size=t.keys.filter(Boolean).length
-      if(size)entries.push({t,i:index,number:entries.length+1,size})
-      else notes.push({t,i:index,number:0})
+      if(size)entries.push({t,i:index,size})
+      else notes.push({t,i:index})
     })
     entries.sort(compareTeams)
     el.querySelector('.boss span').textContent=entries.length
-    const items=notes.concat(entries).map(({t,i,number})=>({key:t,html:battle(t,i,number)}))
+    const items=notes.concat(entries).map(({t,i})=>({key:t,html:battle(t,i)}))
     if(draft)items.unshift({key:draft,html:battle(draft)})
     syncCards(container,items,(card,t)=>bindTeam(card,t,t===draft))
   })
@@ -3553,7 +3729,14 @@ function teams(){
     const handle=el.querySelector('.dragTeam')
     if(handle)bindDrag(handle,el)
     if(swapping?.t===t)el.querySelector('.swapPair[data-slot="'+swapping.from+'"]')?.setAttribute('aria-pressed','true')
-    el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
+    if(!creating)el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
+    const toggle=el.querySelector('.teamToggle')
+    if(toggle)toggle.onclick=()=>{
+      if(!teamExceptions.delete(t))teamExceptions.add(t)
+      teams()
+      document.querySelector('.battle[data-row="'+state.teams.indexOf(t)+'"] .teamToggle')?.focus({preventScroll:true})
+    }
+    if(el.querySelector('.compactRow'))return
     el.querySelectorAll('.swapPair').forEach(btn=>btn.onclick=()=>startSwap(el,t,btn))
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelector('.saveTeam').onclick=()=>{
@@ -3925,6 +4108,7 @@ function exportPlan(){
     version:3,rotation:state.rotation,defaultTargets:state.defaultTargets,
     hiddenTeams:state.hiddenTeams||[],hiddenDuos:state.hiddenDuos||[],
     ignoreSoloInvestment:!!state.ignoreSoloInvestment,
+    collapsedLists:state.collapsedLists||{},collapseTeams:state.collapseTeams!==false,
     teamSort:state.teamSort||'added',reverseTeams:!!state.reverseTeams,completedLast:!!state.completedLast,skippedSolos:state.skippedSolos||[],
     roster:state.roster!=null,eggRoster:state.eggRoster!=null,records:rows.length-1
   })
@@ -3984,6 +4168,12 @@ function readBackupCSV(text,check){
         }
       }
       plan.preferences={teamSort,reverseTeams,completedLast,skippedSolos,hiddenTeams,hiddenDuos}
+      plan.preferences.collapsedLists={}
+      for(const section of ['saved','shared','load','source','duos','solos']){
+        const value=config.collapsedLists?.[section]
+        if(typeof value==='boolean')plan.preferences.collapsedLists[section]=value
+      }
+      if(typeof config.collapseTeams==='boolean')plan.preferences.collapseTeams=config.collapseTeams
       if(typeof config.ignoreSoloInvestment==='boolean')plan.preferences.ignoreSoloInvestment=config.ignoreSoloInvestment
     }
     plan.drafts={}
@@ -4098,6 +4288,7 @@ async function restore(event){
     try{localStorage.setItem(storageKey,JSON.stringify(next))}
     catch{notify('Not enough browser storage to restore. Current data was kept.');return}
     state=next
+    listOverrides.clear()
     newTeams=drafts // Legacy CSV drafts are temporary too.
     active=0
     localStorage.removeItem(recoveryKey('undo'))
