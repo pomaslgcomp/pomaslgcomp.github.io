@@ -144,8 +144,8 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .battle+.battle,.newTeam+.battle{border-radius:10px}
 .badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .run select{font-size:13px}
-.edit,.links button{padding:6px 9px;border:none;color:var(--link)}
-.edit{min-height:40px;min-width:40px;display:grid;place-items:center}
+.edit,.run .teamNotes,.links button{padding:6px 9px;border:none;color:var(--link)}
+.run .teamNotes,.run .edit{flex:0 0 40px;min-height:40px;min-width:40px;display:grid;place-items:center}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:90px;padding:6px 2px;background:var(--inset);border-color:var(--line);font-size:12px;font-weight:450}
 .slot .face{width:min(72px,82%);height:auto;aspect-ratio:1}
@@ -263,8 +263,10 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .links{display:flex;justify-content:space-between;gap:0}
 .newTeam .loadSaved{flex:1}
 .battleTools{display:contents}
+.battle>.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto}
 .links .teamNotes{display:grid;place-items:center;flex:0 0 40px;min-height:44px;background:transparent}
 .teamNotes svg{width:19px;height:19px}
+.teamCard .run .teamNotes.emptyNote,.teamCard .quickLink .editLink{color:var(--muted);filter:grayscale(1);background:transparent}
 .teamCard .battleTools>*{flex:1;min-width:0}
 .links button{padding-inline:0;line-height:1.2}
 .markUsed{display:flex;justify-content:center;align-items:center;gap:5px;cursor:pointer;min-height:44px;font-weight:650}
@@ -278,7 +280,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 
 .battle.complete,.usedPair,#choices .usedPair{background:var(--used);border-color:#97cda1;color:var(--usedText)}
 .complete .run{background:var(--usedHeader);color:var(--usedText);margin:0 -10px 5px;padding:0 10px;border-radius:7px}
-.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
+.complete .run .teamNotes,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
 .markUsed input{accent-color:#257346}
 .plannedPair,#choices .plannedPair{background:var(--warning);border-color:#e7c95b;color:var(--amber)}
@@ -2640,12 +2642,12 @@ function battle(t,i){
   if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
   return start+'<div class="run">'+drag+heading+
     '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>'+(creating?'Add team':'Save team')+'</button>'+
+    '<button class="teamNotes'+(t.note?.trim()?'':' emptyNote')+'" aria-haspopup="dialog" aria-label="'+(t.note?.trim()?'View team notes':'Add team notes')+'">'+notepadIcon+'</button>'+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+names)+'">'+
     editIcon+'</button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     '<div class="links">'+(creating?'<button class="loadSaved">Load saved</button>':'')+
     '<div class="battleTools">'+quickLinks(t)+'</div>'+
-    (t.note?.trim()?'<button class="teamNotes" aria-label="View team notes" aria-haspopup="dialog">'+notepadIcon+'</button>':'')+
     used+'</div></section>'
 }
 function validOrder(order){
@@ -3953,7 +3955,11 @@ function teams(){
     }
     if(creating)el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
     const notes=el.querySelector('.teamNotes')
-    if(notes)notes.onclick=()=>openEditor('<p class="note">'+esc(t.note)+'</p>')
+    if(notes)notes.onclick=()=>{
+      if(t.note?.trim())return openEditor('<p class="note">'+esc(t.note)+'</p>')
+      editRun(t)
+      $('#note').focus()
+    }
     attachQuickLinks(el,()=>editRun(t))
     el.querySelector('.edit').onclick=()=>editRun(t)
     el.querySelectorAll('.slot').forEach((btn,j)=>btn.onclick=()=>isOwned(byKey.get(t.keys[j]))?editMember(t,j):picker(t,j))
