@@ -145,7 +145,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .run select{font-size:13px}
 .edit,.run .teamNotes,.links button{padding:6px 9px;border:none;color:var(--link)}
-.run .teamNotes,.run .edit{flex:0 0 40px;min-height:40px;min-width:40px;display:grid;place-items:center}
+.run .teamNotes,.run .edit{flex:0 0 31px;min-height:40px;min-width:31px;padding-inline:0;display:grid;place-items:center}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .slot{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:90px;padding:6px 2px;background:var(--inset);border-color:var(--line);font-size:12px;font-weight:450}
 .slot .face{width:min(72px,82%);height:auto;aspect-ratio:1}
@@ -156,9 +156,13 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .badge{top:3px;left:4px;background:var(--surface)}
 .vacant{border:1px dashed #adc5b8;color:var(--muted)}.vacant span{font-size:22px}
 .newTeam{margin-bottom:14px;border-color:var(--link)}
-:is(.teamCard,.savedCard) .slots{grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;grid-auto-rows:110px;max-width:408px;margin-inline:auto}
+:is(.teamCard,.savedCard) .slots,.teamCard>.links{display:grid;grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;gap:6px;max-width:408px;margin-inline:auto}
+:is(.teamCard,.savedCard) .slots{grid-auto-rows:110px}
 :is(.teamCard,.savedCard) .slotBox .face{width:100%}
-.teamCard .saveTeam{min-width:76px}
+.teamCard .run{gap:2px}
+.teamCard .saveTeam{flex:none;padding-right:7.5px}
+.teamCard .run .edit{margin-right:-7px;padding-inline:3px 6px}
+.teamCard .run strong{padding-left:3px}
 .links{padding:2px 0}
 .links>*{font-size:12px;min-width:0;text-align:center;min-height:36px;line-height:24px}
 .note{overflow-wrap:anywhere;margin:6px;font-size:13px;white-space:pre-wrap}
@@ -261,13 +265,10 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .teamCard .markUsed{font-size:13px;flex:none;min-height:44px}
 .compactRow .dragTeam{padding-inline:5px}
 .links{display:flex;justify-content:space-between;gap:0}
-.newTeam .loadSaved{flex:1}
 .battleTools{display:contents}
-.battle>.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto}
 .links .teamNotes{display:grid;place-items:center;flex:0 0 40px;min-height:44px;background:transparent}
 .teamNotes svg{width:19px;height:19px}
 .teamCard .run .teamNotes.emptyNote,.teamCard .quickLink .editLink{color:var(--muted);filter:grayscale(1);background:transparent}
-.teamCard .battleTools>*{flex:1;min-width:0}
 .links button{padding-inline:0;line-height:1.2}
 .markUsed{display:flex;justify-content:center;align-items:center;gap:5px;cursor:pointer;min-height:44px;font-weight:650}
 .markUsed input{margin:0;width:19px;height:19px;accent-color:#203e60}
@@ -345,6 +346,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
  .links>*{font-size:11px}
  .links .loadSaved{padding:5px}
  .run{gap:4px}
+ .teamCard .run{gap:0}
  .saveTeam{font-size:12px}
 }
 .sourceArena h3{background:#155651;color:white;padding:8px 12px;border-radius:8px;margin:14px 0 4px}
@@ -2646,9 +2648,8 @@ function battle(t,i){
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+names)+'">'+
     editIcon+'</button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
-    '<div class="links">'+(creating?'<button class="loadSaved">Load saved</button>':'')+
-    '<div class="battleTools">'+quickLinks(t)+'</div>'+
-    used+'</div></section>'
+    '<div class="links"><div class="battleTools">'+quickLinks(t)+'</div>'+
+    (creating?'<button class="loadSaved">Load saved</button>':used)+'</div></section>'
 }
 function validOrder(order){
   return Array.isArray(order)&&order.length===3&&targets.every(n=>order.includes(n))
