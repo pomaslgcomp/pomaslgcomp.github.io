@@ -53,7 +53,7 @@ body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,s
 .frame{max-width:1160px;margin:auto;padding:0 24px}
 header{background:#103735;color:white}
 #resetGauntlet{color:var(--danger);border-color:var(--danger)}
-#resetOptions[hidden]{display:none}
+#archiveOption[hidden],#communityTabs[hidden],#resetOptions[hidden]{display:none}
 #heading #soloOptions{margin-bottom:0}
 #ignoreLabel{font-size:14px;justify-content:flex-start}
 
@@ -301,9 +301,9 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .links a{display:grid;place-items:center;line-height:1.2}
 .saveTeam{padding:8px 3px;border:0;color:var(--link);background:transparent;font-size:13px}
 .saveTeam:disabled,.savedActions button:disabled{opacity:.5;cursor:default}
-#libraryMode:not([hidden]){display:flex;gap:4px;margin:18px auto 12px;max-width:440px}
-#libraryMode button{flex:1;padding-inline:6px}
-#libraryMode [aria-pressed=true]{background:#155651;color:white}
+.nestedViews:not([hidden]){display:flex;gap:4px;margin:18px auto 12px;max-width:440px}
+.nestedViews button{flex:1;padding-inline:6px}
+.nestedViews [aria-pressed=true]{background:#155651;color:white}
 #sharedPanel{padding:6px 14px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
 #sharedFilters:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #sharedFilters input[type=search],#sharedArena{flex:1 1 180px;font-size:16px}
@@ -362,6 +362,15 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 #sections,#subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
 nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #subtabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--soft);border:0;border-radius:12px;padding:4px;margin:12px 0}
+#streakName:not([hidden]){display:flex;align-items:center;gap:8px;margin:10px 0;flex-wrap:wrap}
+#streakName input{flex:1;min-width:120px}
+#streakName input,#historyChoice{font-size:16px}
+#historyChoice{width:100%;max-width:100%}
+#archivePanel{grid-column:1/-1;min-width:0}
+#archivePanel .line{flex-wrap:wrap}
+#archivePanel p{margin:8px 0}
+.archiveArena{grid-column:1/-1;margin:6px 0 0}
+.savedCard.clearedArchive{background:var(--used);border-color:#97cda1;color:var(--usedText)}
 #subtabs button{border-radius:9px;min-height:40px;box-shadow:none}
 #subtabs [aria-pressed=true]{color:white;background:#155651}
 @media(max-width:650px){
@@ -579,14 +588,15 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <main class="frame">
 <section id="hero">
 
-<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.8</span></h1>
+<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.9</span></h1>
 </div></section>
 <button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
 <nav id="subtabs" aria-label="Section views"></nav>
+<div id="communityTabs" class="nestedViews" role="group" aria-label="Community Clears views" hidden></div>
 <div id="trackerIntro"><span>Manage your collection in <a href="https://pomasters.github.io/SyncPairsTracker/" target="_blank" rel="noopener noreferrer">Sync Pairs Tracker ↗</a>, or plan with all sync pairs at base investment and all Eggmon roles.</span></div>
 <div id="notice" role="status"></div>
-<div id="libraryMode" hidden role="group" aria-label="Saved teams view">
+<div id="libraryMode" class="nestedViews" hidden role="group" aria-label="Saved teams view">
 <button id="myTeams">My Teams</button><button id="viewShared">View Shared</button>
 </div>
 <section id="sharedPanel" hidden aria-label="Shared Teams controls">
@@ -600,6 +610,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 </div></section>
 <div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
+<div id="streakName" hidden><input id="gauntletTitle" type="text" maxlength="60" aria-label="Gauntlet title" placeholder="Gauntlet title"><button id="archiveNow">Save to history</button></div>
 <div id="teamOrder" hidden>
   <div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
@@ -635,6 +646,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <dialog><button id="close" aria-label="Close">×</button><article></article></dialog>
 <dialog id="confirmation" aria-labelledby="question">
   <p id="question"></p>
+  <label class="themeControl" id="archiveOption" hidden><input type="checkbox" id="archiveOnReset">Save to history before resetting</label>
   <label class="themeControl" id="resetOptions" hidden><input type="checkbox" id="resetRotation">Also reset arena rotation</label>
   <div class="orderActions"><button id="cancelAction" autofocus>Cancel</button><button id="acceptAction" class="primary"></button></div>
 </dialog>
@@ -667,7 +679,7 @@ function notify(message,temporary=false){
   area.scrollTop=area.scrollHeight
 }
 const confirmationNotice=message=>notify(message,true)
-const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos','Community Duo Clears']
+const modal=$('dialog'), tabs=['Roster','Eggmons','Legendary Arenas','Teams','Saved Teams','Gauge Viewer','Solos','Duos','History','Community Clears']
 const simpleRole=role=>/strike/i.test(role)?'Strike':role
 const eggSkills=catalog.eggSkills||{}
 // These in-game copies can be used independently, even when Tracker shares a trainer ID.
@@ -786,11 +798,12 @@ async function recover(kind){
   if(!checkpoint('recovery'))return
   localStorage.removeItem(recoveryKey('undo'))
   if(reset){
-    const {teams,skippedSolos,hiddenTeams=[],hiddenDuos=[],rotation}=point.data
-    state={...state,teams,skippedSolos,hiddenTeams,hiddenDuos,rotation}
+    const {teams,skippedSolos,hiddenTeams=[],hiddenDuos=[],rotation,gauntletTitle,archiveId}=point.data
+    state={...state,teams,skippedSolos,hiddenTeams,hiddenDuos,rotation,gauntletTitle,archiveId}
     modal.close()
   }else{
     state=point.data
+    newTeams={}
     delete state.drafts
   }
   addMissing(state.extraCards||[])
@@ -855,23 +868,33 @@ document.addEventListener('keydown',event=>{
 })
 function recoveryControls(){
   const undo=recovery('undo')
+  let recoveryAction=''
+  try{
+    if(localStorage.getItem(recoveryKey('backup')))recoveryAction='<button id="restorePoint">Recovery point</button>'
+  }catch{}
   const panel=tab===3?$('#runDetails'):$('#runStats')
   if(tab===4)panel.replaceChildren()
   const reset=undo?.reason==='gauntlet reset'
   const actions=tab===3?
     '<div class="recovery teamActions">'+
-      '<details><summary>Export</summary><div><button id="backup">Companion CSV</button><button id="streakPNG">Streak PNG</button></div></details>'+
-      '<details><summary>Restore</summary><div><button id="restore">Backup CSV</button>'+
+      '<details><summary>Export</summary><div><button id="sharePlan">Share current teams</button><button id="backup">Backup CSV</button><button id="streakPNG">Streak PNG</button></div></details>'+
+      '<details><summary>Restore</summary><div><button id="restore">Backup CSV</button>'+recoveryAction+
       (undo?'<button id="undo">'+(reset?'Last reset':'Last deletion')+'</button>':'')+
       '</div></details><button id="resetGauntlet">Reset streak</button>':
-    '<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+
+    '<div class="recovery"><button id="backup">Export CSV</button><button id="restore">Restore backup</button>'+recoveryAction+
       (undo?'<button id="undo">'+(reset?'Undo reset':'Undo deletion')+'</button>':'')
   panel.insertAdjacentHTML('beforeend',actions+
     '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>Select Add team before leaving the page to keep a new team. One CSV backs up both rosters, battles, Saved Teams, arena rotation and target order. Keep the original CSV for restore. Anyone with the file can read your rosters and notes.</small>')
+  if($('#restorePoint'))$('#restorePoint').onclick=()=>recover('backup')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
   if(tab===3)$('#streakPNG').onclick=exportStreak
   if(tab===3)$('#resetGauntlet').onclick=resetGauntlet
   $('#backup').onclick=exportPlan
+  if(tab===3)$('#sharePlan').onclick=()=>{
+    const entry=currentSnapshot()
+    if(!entry)return notify('Add a team before sharing.')
+    exportSnapshot(entry)
+  }
   $('#restore').onclick=()=>$('#planFile').click()
   $('#planFile').onchange=restore
 }
@@ -1045,6 +1068,8 @@ function ask(message,label,reset=false){
   const box=$('#confirmation')
   box.classList.toggle('deleting',reset||label==='Delete')
   $('#resetOptions').hidden=!reset
+  $('#archiveOption').hidden=!reset||!state.teams.some(t=>t.keys.some(Boolean))
+  $('#archiveOnReset').checked=!$('#archiveOption').hidden
   $('#resetRotation').checked=false
   $('#question').textContent=message
   $('#acceptAction').textContent=label
@@ -1056,9 +1081,11 @@ function ask(message,label,reset=false){
   })
 }
 $('#forget').onclick=async()=>{
-  if(await ask('Clear the saved roster, active teams, Saved Teams and shared teams on this browser?','Clear data')){
+  if(await ask('Clear the saved roster, active teams, Saved Teams, shared teams and gauntlet history on this browser?','Clear data')){
+    try{await archiveStore('clear')}catch{notify('Could not clear gauntlet history. Other data was kept.');return}
     for(const kind of ['undo','backup'])localStorage.removeItem(recoveryKey(kind))
     listOverrides.clear()
+    rememberStreak(null)
     localStorage.removeItem(sharedKey);sharedRows=[];resetSharedFilters();viewingShared=false
     newTeams={};state={roster:null,teams:[]};active=0;notify('');save();switchTab(0)
   }
@@ -1714,16 +1741,20 @@ function switchTab(i){
   $('#libraryFilters')?.remove()
   tab=i
   rememberView()
-  const groups=[[3,4,6,7],[0,1],[2,5]]
-  const current=groups.find(group=>group.includes(i))
+  const community=i===6||i===7
+  const groups=[[3,4,9,8],[0,1],[2,5]]
+  const current=groups.find(group=>group.includes(community?9:i))
   function buttons(ids,selected){
     return ids.map(id=>'<button data-tab="'+id+'" aria-pressed="'+(id===selected)+'">'+tabs[id]+'</button>').join('')
   }
   $('#sections').innerHTML=buttons(groups.map(group=>group[0]),current[0])
-  $('#subtabs').innerHTML=buttons(current,i)
-  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  $('#subtabs').innerHTML=buttons(current,community?9:i)
+  $('#communityTabs').hidden=!community
+  $('#communityTabs').innerHTML=community?buttons([6,7],i):''
+  document.querySelectorAll('nav button,#communityTabs button').forEach(b=>b.onclick=()=>{
     const next=Number(b.dataset.tab)
-    if(next!==tab)switchTab(next)
+    if(next===9){if(!community)switchTab(6)}
+    else if(next!==tab)switchTab(next)
   })
   $('#search').value=''
   $('#search').placeholder=['Search trainers or Pokemon','Search Eggmons','','','Search for pairs'][i]||''
@@ -1744,7 +1775,7 @@ function switchTab(i){
     include.onchange=()=>{state.includeUnverified=include.checked;save();render()}
     arena.onchange=render
   }
-  const hideTools=[3,5,6].includes(i)
+  const hideTools=[3,5,6,8].includes(i)
   $('#tools').hidden=hideTools
   $('#tools').style.display=hideTools?'none':'flex'
   $('#search').hidden=i===2
@@ -1801,8 +1832,8 @@ function render(){
   $('#libraryMode').hidden=tab!==4
   $('#sharedPanel').hidden=!shared
   if(tab===4)$('#tools').style.display=shared?'none':'flex'
-  $('#trackerIntro').hidden=shared||tab===5||tab===7||(Boolean(roster)&&tab!==0)
-  $('#teamOrder').hidden=tab!==3
+  $('#trackerIntro').hidden=shared||tab===5||tab===7||tab===8||(Boolean(roster)&&tab!==0)
+  $('#teamOrder').hidden=$('#streakName').hidden=tab!==3
   $('#runStats').hidden=shared||(tab!==3&&tab!==4)
   $('#list').classList.toggle('board',tab===3||tab===6)
   if(tab===5)return renderGauge()
@@ -1810,6 +1841,7 @@ function render(){
   if(tab===4)return savedTeams()
   if(tab===6)return showSolos()
   if(tab===7)return showCommunity()
+  if(tab===8)return showHistory()
   const terms=$('#search').value.toLowerCase().trim().split(/\s+/)
   if(tab===1)return renderEggs(terms)
   const role=$('#role').value,type=$('#pairType').value
@@ -2150,7 +2182,7 @@ function foldControls(container,section){
     update()
   }
 }
-function foldTeam(bind,card,t,draw,heading=t.boss){
+function foldTeam(bind,card,t,draw,heading=t.boss,summary=t.boss,scope=""){
   const toggle=document.createElement('button')
   toggle.className='teamToggle listToggle'
   const body=document.createElement('div')
@@ -2161,17 +2193,16 @@ function foldTeam(bind,card,t,draw,heading=t.boss){
   body.className='savedBody'
   card.append(header,body)
   const names=t.keys.filter(Boolean).map(key=>esc(byKey.get(key)?.name||'Unavailable pair'))
-  bind(card,savedId(t),toggle,folded=>{
+  bind(card,scope+savedId(t),toggle,folded=>{
     header.className=folded?'line':'run'
     header.replaceChildren(toggle)
-    if(folded)header.insertAdjacentHTML('afterbegin','<b>'+esc(t.boss)+'</b>')
+    if(folded)header.insertAdjacentHTML('afterbegin','<b>'+esc(summary)+'</b>')
     toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):esc(heading))+'</span>'
     body.replaceChildren()
     if(folded)return
     draw(body)
     const apply=body.querySelector('.applySaved')
-    apply.className='applySaved saveTeam'
-    header.append(apply)
+    if(apply){apply.className='applySaved saveTeam';header.append(apply)}
     const edit=body.querySelector('.editSaved')
     if(edit){
       edit.classList.add('edit')
@@ -2292,7 +2323,9 @@ try{
 
 function sharedBattles(text){
   const check=ok=>{if(!ok)throw Error('Invalid Companion CSV')}
-  const plan=readBackupCSV(text.trim(),check)
+  return snapshotBattles(readBackupCSV(text.trim(),check),check)
+}
+function snapshotBattles(plan,check){
   const readTeam=teamReader(check,byKey,true)
   return plan.teams.map(raw=>{
     const t=readTeam(raw,new Set())
@@ -2675,15 +2708,181 @@ $('#commander').onclick=()=>{
   search.oninput=searchHandler(filter)
   filter()
 }
+// Keep past gauntlets separate from the live roster, shared viewer and recovery slots.
+function archiveStore(action,value){
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open('gauntlet-history-v1',1)
+    open.onupgradeneeded=()=>open.result.createObjectStore('streaks',{keyPath:'id'})
+    open.onerror=open.onblocked=()=>reject(Error('History unavailable'))
+    open.onsuccess=()=>{
+      const db=open.result
+      const tx=db.transaction('streaks',action==='getAll'?'readonly':'readwrite')
+      const store=tx.objectStore('streaks')
+      const request=value===undefined?store[action]():store[action](value)
+      tx.oncomplete=()=>resolve(request.result)
+      tx.onabort=()=>reject(tx.error)
+      db.close()
+    }
+  })
+}
+let selectedStreak=history.state?.selectedStreak,writingStreak=false
+function rememberStreak(id){
+  if(selectedStreak===id)return
+  selectedStreak=id
+  try{history.replaceState({...history.state,selectedStreak:id},'')}catch{}
+}
+$('#gauntletTitle').oninput=e=>{state.gauntletTitle=e.target.value;save()}
+$('#archiveNow').onclick=async()=>{
+  if(await archiveStreak())confirmationNotice('Gauntlet saved to History.')
+}
+function historyId(){return crypto.getRandomValues(new Uint32Array(4)).join('-')}
+function currentSnapshot(){
+  const rows=state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length})).filter(row=>row.size)
+  if(!rows.length)return false
+  const now=Date.now()
+  const title=state.gauntletTitle?.trim()||'Gauntlet · '+new Date(now).toLocaleDateString()
+  const teams=rows.sort(compareTeams).map(({t})=>{
+    const copy=structuredClone(t)
+    copy.members={}
+    for(const key of t.keys.filter(Boolean)){
+      const x=byKey.get(key)
+      if(x?.species)continue
+      const m=t.members[key]||{},v=ratingFor(x)
+      copy.members[key]={level:String(m.level||v?.level||''),ex:m.ex??(v?.stars===6),exr:m.exr??Boolean(v?.role)}
+    }
+    return copy
+  })
+  const id=state.archiveId||historyId()
+  const used=new Set(teams.flatMap(t=>t.keys))
+  const entry={id,updated:now,gauntletTitle:title,teams,rotation:[...state.rotation],
+    defaultTargets:[...state.defaultTargets],library:[],
+    extraCards:(state.extraCards||[]).filter(x=>used.has(x.dexNumber+'|'+x.pokemonNumber))}
+  return entry
+}
+async function archiveStreak(){
+  if(writingStreak)return false
+  const entry=currentSnapshot()
+  if(!entry)return false
+  const {id,gauntletTitle:title}=entry
+  writingStreak=true
+  $('#archiveNow').disabled=true
+  try{
+    const current=state
+    await archiveStore('put',entry)
+    if(current!==state)return false
+    state.archiveId=id
+    rememberStreak(id)
+    state.gauntletTitle=title
+    $('#gauntletTitle').value=title
+    save()
+    return true
+  }catch{
+    notify('Could not save history. Your plan was kept. Check browser storage or export a CSV.')
+    return false
+  }finally{
+    writingStreak=false
+    $('#archiveNow').disabled=false
+  }
+}
+function exportSnapshot(entry){
+  writePlanCSV(entry,entry.gauntletTitle.replace(/[^\p{L}\p{N} ._-]/gu,'_')+'-Gauntlet-Plan')
+}
+async function importHistory(event){
+  const file=event.target.files[0]
+  if(!file)return
+  event.target.value=''
+  if(file.size>10000000)return notify('Choose a CSV under 10 MB.')
+  let entry
+  try{
+    const check=ok=>{if(!ok)throw Error('Invalid plan')}
+    const plan=readBackupCSV((await file.text()).trim(),check)
+    const teams=snapshotBattles(plan,check)
+    check(teams.length)
+    const rotation=plan.rotation||[...new Set(teams.map(t=>t.boss))].slice(0,3)
+    while(rotation.length<3)rotation.push('Unassigned')
+    entry={id:historyId(),updated:Date.now(),teams,rotation,library:[],extraCards:[],
+      defaultTargets:plan.defaultTargets||[1,2,3],
+      gauntletTitle:plan.gauntletTitle||file.name.replace(/\.csv$/i,'').slice(0,60)||'Imported gauntlet'}
+  }catch{return notify('Choose a Companion CSV with teams, known pairs and valid links.')}
+  try{await archiveStore('put',entry)}
+  catch{return notify('Could not save history. Check browser storage.')}
+  rememberStreak(entry.id)
+  if(tab===8)showHistory()
+}
+let historyRequest=0
+async function showHistory(){
+  const request=++historyRequest
+  const list=$('#list')
+  $('#heading').innerHTML='<h2>History</h2><button id="historyImport">Import CSV</button><input id="historyFile" type="file" accept=".csv,text/csv" hidden>'
+  $('#historyImport').onclick=()=>$('#historyFile').click()
+  $('#historyFile').onchange=importHistory
+  list.textContent='Loading history…'
+  let entries
+  try{entries=await archiveStore('getAll')}
+  catch{
+    if(tab===8&&request===historyRequest)list.textContent='History is unavailable. Check browser storage permissions.'
+    return
+  }
+  if(tab!==8||request!==historyRequest)return
+  entries.sort((a,b)=>b.updated-a.updated)
+  if(!entries.length){
+    rememberStreak(null)
+    list.innerHTML='<p id="archivePanel">Name a gauntlet in Teams and choose Save to history, or save it when resetting your streak. History stays on this device.</p>'
+    return
+  }
+  const entry=entries.find(e=>e.id===selectedStreak)||entries[0]
+  rememberStreak(entry.id)
+  const rows=entry.teams,done=rows.filter(t=>t.status===2).length
+  const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...rows.map(t=>t.boss)])]
+  list.innerHTML='<section id="archivePanel"><select id="historyChoice" aria-label="Gauntlet history"></select>'+
+    '<p>'+esc(arenas.join(' · '))+'</p><b>'+done+' cleared · '+(rows.length-done)+' uncleared · '+rows.length+' total</b>'+
+    '<div class="line"><button id="historyExport">Export CSV</button><button id="historyDelete">Delete from history</button></div></section>'
+  const select=$('#historyChoice')
+  for(const item of entries)select.add(new Option(item.gauntletTitle+' · '+new Date(item.updated).toLocaleString(),item.id))
+  select.value=entry.id
+  select.onchange=()=>{rememberStreak(select.value);showHistory()}
+  $('#historyExport').onclick=()=>exportSnapshot(entry)
+  $('#historyDelete').onclick=async()=>{
+    if(!await ask('Delete “'+entry.gauntletTitle+'” from History? Your active teams and saved teams will stay unchanged.','Delete'))return
+    try{await archiveStore('delete',entry.id)}
+    catch{return notify('Could not delete this history entry.')}
+    if(state.archiveId===entry.id){state.archiveId=null;save()}
+    if(tab===8)showHistory()
+  }
+  addMissing(entry.extraCards)
+  const bind=foldControls(list,'history')
+  $('#archivePanel').after(list.querySelector('.foldControl'))
+  for(const arena of arenas){
+    const group=rows.filter(t=>t.boss===arena)
+    if(!group.length)continue
+    const count=group.filter(t=>t.status===2).length
+    list.insertAdjacentHTML('beforeend','<h3 class="archiveArena">'+esc(arena)+' · '+count+'/'+group.length+'</h3>')
+    for(const t of group){
+      const card=document.createElement('section')
+      const cleared=t.status===2
+      card.className='team savedCard'+(cleared?' clearedArchive':'')
+      list.append(card)
+      const status=cleared?'Cleared':'Uncleared'
+      foldTeam(bind,card,t,body=>{
+        const links=linkNames.filter(k=>t[k]).map(k=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(t[k])+'">'+k+' ↗</a>').join('')
+        body.innerHTML=savedUnits(t,true)+savedLinks(t,links)
+      },status,status,entry.id)
+    }
+  }
+}
+
 async function resetGauntlet(){
   const warning='Are you sure you want to reset this streak? This removes planned, completed and unfinished teams across every arena. It also unhides all solos, saved teams and duos. Unfinished teams cannot be recovered. Your rosters, saved teams, shared teams and settings will stay intact.'
   if(!await ask(warning,'Reset streak',true))return
   const rotation=$('#resetRotation').checked?Array(3).fill('Unassigned'):state.rotation
   const hasDraft=Object.values(newTeams).some(t=>t.keys.some(Boolean)||hasTeamDetails(t))
-  if(!state.teams.length&&!hasDraft&&!state.skippedSolos?.length&&!state.hiddenTeams?.length&&!state.hiddenDuos?.length&&rotation.every((b,i)=>b===state.rotation[i])){
+  if(!state.archiveId&&!state.gauntletTitle&&!state.teams.length&&!hasDraft&&!state.skippedSolos?.length&&!state.hiddenTeams?.length&&!state.hiddenDuos?.length&&rotation.every((b,i)=>b===state.rotation[i])){
     return
   }
-  const next={...state,teams:[],skippedSolos:[],hiddenTeams:[],hiddenDuos:[],rotation}
+  const before=JSON.stringify(state.teams)
+  if($('#archiveOnReset').checked&&!await archiveStreak())return
+  if(before!==JSON.stringify(state.teams))return notify('Teams changed during save. Check your plan and reset again.')
+  const next={...state,gauntletTitle:'',archiveId:null,teams:[],skippedSolos:[],hiddenTeams:[],hiddenDuos:[],rotation}
   if(!checkpoint('gauntlet reset','undo')){
     notify('Could not save an undo copy. Nothing was reset.')
     return
@@ -2850,7 +3049,7 @@ function shareDuo(t){
       confirmationNotice('Clear submitted · Unverified')
       if(tab===7)showCommunity()
     }catch{
-      message.textContent='Could not confirm submission. Refresh Community Duo Clears before retrying.'
+      message.textContent='Could not confirm submission. Refresh Duos before retrying.'
     }finally{button.disabled=false}
   }
 }
@@ -3039,7 +3238,7 @@ function showCommunity(keep=0){
     })
   }
   const showArena=matches.some(group=>group.boss!==matches[0].boss)
-  $('#heading').innerHTML='<div><h2>Community Duo Clears</h2><small role="status">'+
+  $('#heading').innerHTML='<div><h2>Duos</h2><small role="status">'+
     (communityLoading?(communityRows?'Refreshing saved clears…':'Loading clears…'):communityError?'Could not refresh.'+(communityRows?' Showing previous results.':''):
       matches.length+' '+(matches.length===1?'duo':'duos'))+'</small></div>'+
     '<button id="refreshClears" '+(communityLoading?'disabled':'')+'>'+(communityError?'Retry':'Refresh')+'</button>'
@@ -3639,6 +3838,8 @@ function teams(){
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
   if(!$('#teamCount'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'
+  $('#gauntletTitle').value=state.gauntletTitle||''
+  $('#archiveNow').disabled=!state.teams.some(t=>t.keys.some(Boolean))
   $('#teamCount').textContent=done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total'
   $('#reverseTeams').setAttribute('aria-pressed',String(!!state.reverseTeams))
   $('#reverseTeams').textContent=state.reverseTeams?'↓':'↑'
@@ -4083,39 +4284,42 @@ function exportStreak(){
 }
 function exportPlan(){
   setup()
+  writePlanCSV(state)
+}
+function writePlanCSV(plan,filename){
   const rows=[backupHeader]
   function addTeam(t,kind){
     const names=targets.map(rank=>{
       const key=t.keys[t.targets.indexOf(rank)],x=byKey.get(key)
       if(!x)return key||''
-      const m=t.members[key]||{},v=ratingFor(x),level=x.species?null:m.level||v?.level
+      const m=t.members[key]||{},v=plan.roster?.[key]||(!filename?ratingFor(x):null),level=x.species?null:m.level||v?.level
       return x.name+(level?' '+levelLabel(level):'')+((m.ex??(v?.stars===6))?' EX':'')+((m.exr??v?.role)?' EXR':'')
     })
     rows.push([t.boss,statusLabel(t),...names,t.Grids||'',t.Reference||'',t.note||'',kind,t.title||'','',JSON.stringify(t)])
   }
-  for(const team of state.teams)addTeam(team,'Battle')
-  for(const team of state.library)addTeam(team,'Saved team')
+  for(const team of plan.teams)addTeam(team,'Battle')
+  for(const team of plan.library)addTeam(team,'Saved team')
   function add(kind,name,summary,data){
     rows.push([...Array(8).fill(''),kind,name,summary,JSON.stringify(data)])
   }
-  for(const [key,v] of Object.entries(state.roster||{})){
+  for(const [key,v] of Object.entries(plan.roster||{})){
     const x=byKey.get(key)
     add('Sync pair',x?.name||key,[levelLabel(v.level),v.stars===6?'EX':v.stars+'★',v.role?'EX Role':'',v.energy?'+'+v.energy+'E':''].filter(Boolean).join(' · '),{key,...v})
   }
-  for(const key of Object.keys(state.eggRoster||{}))add('Eggmon',byKey.get(key)?.name||key,'',{key})
-  for(const card of state.extraCards||[])add('Catalog pair',card.trainerName,card.pokemonName,card)
+  for(const key of Object.keys(plan.eggRoster||{}))add('Eggmon',byKey.get(key)?.name||key,'',{key})
+  for(const card of plan.extraCards||[])add('Catalog pair',card.trainerName,card.pokemonName,card)
   add('Backup','Gauntlet Companion','',{
-    version:3,rotation:state.rotation,defaultTargets:state.defaultTargets,
-    hiddenTeams:state.hiddenTeams||[],hiddenDuos:state.hiddenDuos||[],
-    ignoreSoloInvestment:!!state.ignoreSoloInvestment,
-    collapsedLists:state.collapsedLists||{},collapseTeams:state.collapseTeams!==false,
-    teamSort:state.teamSort||'added',reverseTeams:!!state.reverseTeams,completedLast:!!state.completedLast,skippedSolos:state.skippedSolos||[],
-    roster:state.roster!=null,eggRoster:state.eggRoster!=null,records:rows.length-1
+    version:3,purpose:filename?'teams':'backup',gauntletTitle:plan.gauntletTitle||'',rotation:plan.rotation,defaultTargets:filename?[1,2,3]:plan.defaultTargets,
+    ...(!filename&&{hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],
+    ignoreSoloInvestment:!!plan.ignoreSoloInvestment,
+    collapsedLists:plan.collapsedLists||{},collapseTeams:plan.collapseTeams!==false,
+    teamSort:plan.teamSort||'added',reverseTeams:!!plan.reverseTeams,completedLast:!!plan.completedLast,skippedSolos:plan.skippedSolos||[]}),
+    roster:plan.roster!=null,eggRoster:plan.eggRoster!=null,records:rows.length-1
   })
   const quote=value=>'"'+String(value).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
   const data=rows.map(row=>row.map(quote).join(',')).join('\r\n')
-  const name=(state.playerName||'').replace(/[\\/:*?"|]/g,'_').replace(/^\.+/,'_')
-  download('csv','\uFEFF'+data,name?name+"'s-Gauntlet-Plan":undefined)
+  const name=(plan.playerName||'').replace(/[\\/:*?"|]/g,'_').replace(/^\.+/,'_')
+  download('csv','\uFEFF'+data,filename||(name?name+"'s-Gauntlet-Plan":undefined))
 }
 function download(ext,data,name='gauntlet-plan'){
   const link=document.createElement('a')
@@ -4148,8 +4352,17 @@ function readBackupCSV(text,check){
   const config=JSON.parse(last[11])
   check([2,3].includes(config.version)&&config.records===rows.length-1&&
     typeof config.roster==='boolean'&&typeof config.eggRoster==='boolean')
-  const plan={version:config.version,teams:[],library:[],extraCards:[],roster:config.roster?{}:null,eggRoster:config.eggRoster?{}:null}
+  check(config.purpose===undefined||['backup','teams'].includes(config.purpose))
+  // The first teams-only exports included a title but omitted all sort settings.
+  const teamsOnly=config.purpose==='teams'||(config.purpose===undefined&&config.version===3&&
+    config.gauntletTitle!==undefined&&config.teamSort===undefined&&!config.roster&&!config.eggRoster&&
+    !rows.some(row=>row[8]==='Saved team'))
+  const plan={teamsOnly,version:config.version,teams:[],library:[],extraCards:[],roster:config.roster?{}:null,eggRoster:config.eggRoster?{}:null}
   if(config.version===3){
+    if(config.gauntletTitle!==undefined){
+      check(typeof config.gauntletTitle==='string'&&config.gauntletTitle.length<=60)
+      plan.gauntletTitle=config.gauntletTitle
+    }
     check(validRotation(config.rotation)&&validOrder(config.defaultTargets))
     plan.rotation=config.rotation
     plan.defaultTargets=config.defaultTargets
@@ -4169,7 +4382,7 @@ function readBackupCSV(text,check){
       }
       plan.preferences={teamSort,reverseTeams,completedLast,skippedSolos,hiddenTeams,hiddenDuos}
       plan.preferences.collapsedLists={}
-      for(const section of ['saved','shared','load','source','duos','solos']){
+      for(const section of ['saved','shared','load','source','duos','solos','history']){
         const value=config.collapsedLists?.[section]
         if(typeof value==='boolean')plan.preferences.collapsedLists[section]=value
       }
@@ -4252,6 +4465,7 @@ async function restore(event){
     const full=!text.startsWith('{')
     await catalogReady
     const plan=full?readBackupCSV(text,check):JSON.parse(text)
+    if(full&&plan.teamsOnly)return notify('This CSV contains teams only. Open it in Saved Teams → View Shared or History → Import CSV. Your data is unchanged.')
     check((full||(plan.version===1&&validRotation(plan.rotation)))&&Array.isArray(plan.teams))
     const index=new Map(byKey)
     if(full){
@@ -4279,7 +4493,7 @@ async function restore(event){
     const warning=[...teams,...library,...Object.values(drafts)].some(exceedsTeamLimits)?
       ' Some fields exceed current limits. Restore their full contents?':''
     if(!await ask(message+warning,'Restore'))return
-    const next={...state,teams,library}
+    const next={...state,teams,library,archiveId:null,gauntletTitle:plan.gauntletTitle||''}
     if(full)Object.assign(next,{roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation
     if(full)Object.assign(next,{hiddenTeams:[],hiddenDuos:[],skippedSolos:[]})
@@ -4304,7 +4518,7 @@ resetSharedFilters()
 const lastView=history.state?.companionView
 if([0,1,2].includes(lastView?.active))active=lastView.active
 viewingShared=lastView?.shared===true
-const initialTab=Number.isInteger(lastView?.tab)&&tabs[lastView.tab]?lastView.tab:(openGauge?5:3)
+const initialTab=Number.isInteger(lastView?.tab)&&lastView.tab!==9&&tabs[lastView.tab]?lastView.tab:(openGauge?5:3)
 switchTab(initialTab)
 if(initialTab===5&&linkedArena)resetGauge(linkedArena)
 
