@@ -1167,7 +1167,7 @@ function renderEggs(terms){
   for(const [family,variants] of [...eggGroups].sort(([a],[b])=>a.localeCompare(b))){
     variants.sort((a,b)=>['Support','Tech','Strike'].indexOf(a.role)-['Support','Tech','Strike'].indexOf(b.role))
     const matches=variants.filter(x=>{
-      const hay=[x.name,x.type,x.weakness,x.role,...x.forms,...(x.moves||[]),...(x.passives||[]).flatMap(p=>[p.name,p.effect])].join(' ').toLowerCase()
+      const hay=[x.species,...x.forms].join(' ').toLowerCase()
       return terms.every(t=>hay.includes(t))
     })
     if(!matches.length)continue
@@ -1827,7 +1827,7 @@ function investment(x,showRating=true){
 }
 const rosterText=new WeakMap()
 function searchText(x){
-  if(!rosterText.has(x))rosterText.set(x,[x.name,x.type,x.role,...(x.data.tags||[]),...(x.data.themes||[])].join(' ').toLowerCase())
+  if(!rosterText.has(x))rosterText.set(x,(x.species||x.name).toLowerCase())
   return rosterText.get(x)
 }
 let rosterObserver
@@ -3998,14 +3998,23 @@ function picker(t,j){
   const available=[...catalog.pairs.filter(isOwned),...catalog.eggs]
   const pickOrder=pairSorter($('#pickSort'),filter,pickerSort)
   pairFilters($('#pickRole'),$('#pickType'),available)
-  const pickerText=new Map(available.map(x=>[x,[x.name,x.type,x.role,x.species?'egg eggmon':''].join(' ').toLowerCase()]))
+  const selects=[$('#pickRole'),$('#pickType'),$('#pickUsage'),$('#pickSource')]
+  for(const select of selects){
+    const previous=state.pickerFilters?.[select.id]
+    if(previous&&Array.from(select.options).some(option=>option.value===previous))select.value=previous
+    select.onchange=()=>{
+      state.pickerFilters=Object.fromEntries(selects.map(item=>[item.id,item.value]))
+      save()
+      filter()
+    }
+  }
   function filter(){
     const terms=$('#find').value.toLowerCase().trim().split(/\s+/)
     const role=$('#pickRole').value,type=$('#pickType').value
     const usage=$('#pickUsage').value
     const source=$('#pickSource').value
     const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&matchesUsage(taken.get(allocationId(x)),usage)&&matchesFilters(x,role,type)&&
-      terms.every(s=>pickerText.get(x).includes(s)))
+      terms.every(s=>searchText(x).includes(s)))
     matches.sort(pickOrder)
     function choice(x){
       const status=taken.get(allocationId(x))
@@ -4022,7 +4031,6 @@ function picker(t,j){
       finish()
     },'<p>No matching pairs.</p>')
   }
-  $('#pickSource').onchange=$('#pickUsage').onchange=$('#pickRole').onchange=$('#pickType').onchange=filter
   $('#find').oninput=searchHandler(filter)
   filter();$('#find').focus()
 }
