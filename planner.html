@@ -160,7 +160,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 :is(.teamCard,.savedCard) .slots{grid-auto-rows:110px}
 :is(.teamCard,.savedCard) .slotBox .face{width:100%}
 .teamCard .run{gap:2px}
-.teamCard .saveTeam{flex:none;padding-right:7.5px}
+.teamCard .run .saveTeam{flex:none;padding-right:7.5px}
 .teamCard .run .edit{margin-right:-7px;padding-inline:3px 6px}
 .teamCard .run strong{padding-left:3px}
 .links{padding:2px 0}
@@ -300,9 +300,10 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
   #teamOrder:not([hidden]),#soloOptions{flex-direction:column;align-items:stretch;gap:0}
   #teamOrder .markUsed{justify-content:flex-start}
 }
-.links .loadSaved,.complete .links .loadSaved{background:#155651;color:white;padding:6px 2px;line-height:1.15}
+.newTeam .links .loadSaved{color:var(--link);background:transparent;padding:3px 0}
+.newTeam>.saveTeam{display:block;width:calc(100% + 20px);margin-inline:-10px;min-height:44px;padding:8px;border:0;border-radius:0 0 9px 9px;background:#155651;color:white;font-size:14px}
 .links a{display:grid;place-items:center;line-height:1.2}
-.saveTeam{padding:8px 3px;border:0;color:var(--link);background:transparent;font-size:13px}
+.run .saveTeam{padding:8px 3px;border:0;color:var(--link);background:transparent;font-size:13px}
 .saveTeam:disabled,.savedActions button:disabled{opacity:.5;cursor:default}
 .nestedViews:not([hidden]){display:flex;gap:4px;margin:18px auto 12px;max-width:440px}
 .nestedViews button{flex:1;padding-inline:6px}
@@ -344,10 +345,10 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 }
 @media(max-width:380px){
  .links>*{font-size:11px}
- .links .loadSaved{padding:5px}
+ .links .loadSaved{font-size:11px}
  .run{gap:4px}
  .teamCard .run{gap:0}
- .saveTeam{font-size:12px}
+ .run .saveTeam{font-size:12px}
 }
 .sourceArena h3{background:#155651;color:white;padding:8px 12px;border-radius:8px;margin:14px 0 4px}
 .sourceTeam{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px 3px}
@@ -1837,7 +1838,7 @@ function render(){
   $('#sharedPanel').hidden=!shared
   if(tab===4)$('#tools').style.display=shared?'none':'flex'
   $('#trackerIntro').hidden=shared||tab===5||tab===7||tab===8||(Boolean(roster)&&tab!==0)
-  $('#teamOrder').hidden=$('#streakName').hidden=tab!==3
+  $('#teamOrder').hidden=streakName.hidden=tab!==3
   $('#runStats').hidden=shared||(tab!==3&&tab!==4)
   $('#list').classList.toggle('board',tab===3||tab===6)
   if(tab===5)return renderGauge()
@@ -2643,13 +2644,14 @@ function battle(t,i){
     '<strong>'+(creating?'New team':'Draft')+'</strong>'
   if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
   return start+'<div class="run">'+drag+heading+
-    '<button class="saveTeam" '+(t.keys.some(Boolean)?'':'disabled')+'>'+(creating?'Add team':'Save team')+'</button>'+
+    (creating?'':'<button class="saveTeam" '+(populated?'':'disabled')+'>Save team</button>')+
     '<button class="teamNotes'+(t.note?.trim()?'':' emptyNote')+'" aria-haspopup="dialog" aria-label="'+(t.note?.trim()?'View team notes':'Add team notes')+'">'+notepadIcon+'</button>'+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+names)+'">'+
     editIcon+'</button></div>'+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     '<div class="links"><div class="battleTools">'+quickLinks(t)+'</div>'+
-    (creating?'<button class="loadSaved">Load saved</button>':used)+'</div></section>'
+    (creating?'<button class="loadSaved">Load saved</button>':used)+'</div>'+
+    (creating?'<button class="saveTeam" '+(populated?'':'disabled')+'><span aria-hidden="true">＋</span> Add team</button>':'')+'</section>'
 }
 function validOrder(order){
   return Array.isArray(order)&&order.length===3&&targets.every(n=>order.includes(n))
@@ -2734,8 +2736,10 @@ function rememberStreak(id){
   selectedStreak=id
   try{history.replaceState({...history.state,selectedStreak:id},'')}catch{}
 }
-$('#gauntletTitle').oninput=e=>{state.gauntletTitle=e.target.value;save()}
-$('#archiveNow').onclick=async()=>{
+// Preserve the controls and their handlers when the dashboard is rebuilt.
+const streakName=$('#streakName'),titleInput=$('#gauntletTitle'),archiveButton=$('#archiveNow')
+titleInput.oninput=e=>{state.gauntletTitle=e.target.value;save()}
+archiveButton.onclick=async()=>{
   if(await archiveStreak())confirmationNotice('Gauntlet saved to History.')
 }
 function historyId(){return crypto.getRandomValues(new Uint32Array(4)).join('-')}
@@ -2768,7 +2772,7 @@ async function archiveStreak(){
   if(!entry)return false
   const {id,gauntletTitle:title}=entry
   writingStreak=true
-  $('#archiveNow').disabled=true
+  archiveButton.disabled=true
   try{
     const current=state
     await archiveStore('put',entry)
@@ -2776,7 +2780,7 @@ async function archiveStreak(){
     state.archiveId=id
     rememberStreak(id)
     state.gauntletTitle=title
-    $('#gauntletTitle').value=title
+    titleInput.value=title
     save()
     return true
   }catch{
@@ -2784,7 +2788,7 @@ async function archiveStreak(){
     return false
   }finally{
     writingStreak=false
-    $('#archiveNow').disabled=false
+    archiveButton.disabled=false
   }
 }
 function exportSnapshot(entry){
@@ -3838,11 +3842,12 @@ function teams(){
   const drafts=state.rotation.map(boss=>boss==='Unassigned'?null:
     (newTeams[boss]??={...newTeam(boss),members:{},status:1}))
   dashboard();recoveryControls()
+  $('#runDetails').append(streakName)
   const done=state.teams.filter(t=>t.status===2&&t.keys.some(Boolean)).length
   const hidden=[...new Set(state.teams.map(t=>t.boss).filter(b=>!state.rotation.includes(b)))]
   if(!$('#teamCount'))$('#heading').innerHTML='<h2>Teams</h2><small id="teamCount"></small>'
-  $('#gauntletTitle').value=state.gauntletTitle||''
-  $('#archiveNow').disabled=!state.teams.some(t=>t.keys.some(Boolean))
+  titleInput.value=state.gauntletTitle||''
+  archiveButton.disabled=writingStreak||!state.teams.some(t=>t.keys.some(Boolean))
   $('#teamCount').textContent=done+' cleared · '+state.teams.filter(t=>t.keys.some(Boolean)).length+' total'
   $('#reverseTeams').setAttribute('aria-pressed',String(!!state.reverseTeams))
   $('#reverseTeams').textContent=state.reverseTeams?'↓':'↑'
