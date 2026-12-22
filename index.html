@@ -54,7 +54,8 @@ body{margin:0;background:var(--page);color:var(--text);font:16px/1.5 system-ui,s
 header{background:#103735;color:white}
 #resetGauntlet{color:var(--danger);border-color:var(--danger)}
 #archiveOption[hidden],#communityTabs[hidden],#resetOptions[hidden]{display:none}
-#heading #soloOptions{margin-bottom:0}
+#archiveSearch{width:100%;margin-top:12px;font-size:16px}
+#tools.sectionSearch #search{font-size:16px}
 #ignoreLabel{font-size:14px;justify-content:flex-start}
 
 .top,strong,nav,#tools,#heading,.line{display:flex;align-items:center;gap:12px}
@@ -76,6 +77,7 @@ h1,h2,h3,p{margin:5px 0}h1{font-size:clamp(26px,4vw,43px);letter-spacing:-1.6px;
 nav{border-bottom:1px solid var(--line);gap:25px}
 nav button,#forget{border:none;background:none;border-radius:0;padding:16px 2px;color:var(--muted)}
 nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
+#tools.sectionSearch{margin:0 0 14px}
 #tools{margin-top:24px;flex-wrap:wrap}#search{flex:1;min-width:180px}
 #heading{margin:20px 0 14px}h2{font-size:22px;letter-spacing:-.6px}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px}
@@ -374,6 +376,7 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #archivePanel{grid-column:1/-1;min-width:0}
 #archivePanel .line{flex-wrap:wrap}
 #archivePanel p{margin:8px 0}
+.savedCard[hidden]{display:none}
 .archiveArena{grid-column:1/-1;margin:6px 0 0}
 .savedCard.clearedArchive{background:var(--used);border-color:#97cda1;color:var(--usedText)}
 #subtabs button{border-radius:9px;min-height:40px;box-shadow:none}
@@ -416,6 +419,8 @@ nav button{max-width:none;min-height:46px;padding:8px 2px;line-height:1.2}
 #gPlay{color:#153533;background:#ffcf62}
 #runStats{background:var(--surface);border:1px solid var(--line);padding:14px;border-radius:14px;margin-bottom:14px;font-size:14px}
 #runStats[hidden]{display:none}
+#savedRecovery{margin:0;padding:0;border:0}
+#savedRecovery summary{line-height:24px}
 .metrics{display:grid;width:100%;min-height:44px;padding:0;border:0;grid-template-columns:repeat(5,1fr) 20px;align-items:center;text-align:center;gap:4px}
 .metrics::after{content:"";justify-self:center;width:8px;height:8px;border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
 .metrics[aria-expanded=true]::after{transform:rotate(225deg) translate(-2px,-2px)}
@@ -593,7 +598,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <main class="frame">
 <section id="hero">
 
-<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.9</span></h1>
+<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.10</span></h1>
 </div></section>
 <button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
@@ -609,7 +614,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <input id="sharedFile" type="file" accept=".csv,text/csv" hidden>
 <small>View battles from a Companion CSV on this device. Your teams and roster stay separate.</small>
 <div id="sharedFilters" hidden>
-<input id="sharedSearch" type="search" maxlength="50" placeholder="Search sync pairs" aria-label="Search shared sync pairs">
+<input id="sharedSearch" type="search" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search shared trainers or Pokémon">
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
 <label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label>
 </div></section>
@@ -875,8 +880,14 @@ function recoveryControls(){
   try{
     if(localStorage.getItem(recoveryKey('backup')))recoveryAction='<button id="restorePoint">Recovery point</button>'
   }catch{}
-  const panel=tab===3?$('#runDetails'):$('#runStats')
-  if(tab===4)panel.replaceChildren()
+  let panel=$('#runDetails')
+  if(tab===4){
+    if(!$('#savedRecovery')){
+      $('#runStats').innerHTML='<details id="savedRecovery"><summary>Export and recovery</summary><div></div></details>'
+    }
+    panel=$('#savedRecovery > div')
+    panel.replaceChildren()
+  }
   const reset=undo?.reason==='gauntlet reset'
   const actions=tab===3?
     '<div class="recovery teamActions">'+
@@ -1764,7 +1775,6 @@ function switchTab(i){
   $('#communityFilters').hidden=i!==7
   if(i===7){
     setup()
-    $('#search').placeholder='Search pairs or contributors'
     const arena=$('#communityArena')
     if(!arena.options.length){
       arena.innerHTML='<option value="rotation">Current rotation</option><option value="">All arenas</option>'+options([...bosses].sort())
@@ -1778,7 +1788,18 @@ function switchTab(i){
     include.onchange=()=>{state.includeUnverified=include.checked;save();render()}
     arena.onchange=render
   }
-  const hideTools=[3,5,6,8].includes(i)
+  $('#soloOptions')?.remove()
+  const searchable=[3,4,6,7].includes(i)
+  // Keep the search below the summary or backup panel and before list options.
+  if(i===3||i===4)$('#teamOrder').before($('#tools'))
+  else $('#runStats').before($('#tools'))
+  const heading=$('#heading')
+  if([4,6,7].includes(i))$('#trackerIntro').before(heading)
+  else $('#runStats').before(heading)
+  $('#tools').classList.toggle('sectionSearch',searchable)
+  if(searchable)$('#search').placeholder=i===7?'Trainer, Pokémon or contributor':'Search trainers or Pokémon'
+  $('#search').setAttribute('aria-label',$('#search').placeholder||'Search')
+  const hideTools=[5,8].includes(i)
   $('#tools').hidden=hideTools
   $('#tools').style.display=hideTools?'none':'flex'
   $('#search').hidden=i===2
@@ -1964,6 +1985,17 @@ $('#close').onclick=()=>modal.close()
 // Library entries are independent snapshots. Only active teams reserve pairs.
 function teamIdentity(t){
   return JSON.stringify([t.boss,t.keys.filter(Boolean).map(k=>byKey.get(k)?.id??k).sort()])
+}
+function teamMatcher(query){
+  const terms=communityText(query).split(/\s+/).filter(Boolean)
+  if(!terms.length)return null
+  return team=>{
+    const names=communityText(team.keys.map(key=>{
+      const pair=byKey.get(key)
+      return pair?.species||pair?.name||''
+    }).join(' '))
+    return terms.every(term=>names.includes(term))
+  }
 }
 function savedSummary(t){
   return t.keys.filter(Boolean).map(k=>byKey.get(k)?.name||'Unavailable pair').join(' · ')
@@ -2297,8 +2329,8 @@ function hiddenControls(container,field,label,refresh){
 function displaySaved(container,search,into){
   const hidden=hiddenControls(container,'hiddenTeams','teams',()=>displaySaved(container,search,into))
   const arena=$(into?'#loadFilters':'#libraryFilters').value
-  const terms=search.value.trim().toLowerCase().split(/\s+/)
-  const rows=state.library.filter(t=>!hidden.ids.has(savedId(t))&&(arena==='rotation'?state.rotation.includes(t.boss):!arena||arena===t.boss)&&terms.every(q=>[t.title,t.boss,t.note,savedSummary(t)].join(' ').toLowerCase().includes(q)))
+  const terms=communityText(search.value.trim()).split(/\s+/)
+  const rows=state.library.filter(t=>!hidden.ids.has(savedId(t))&&(arena==='rotation'?state.rotation.includes(t.boss):!arena||arena===t.boss)&&terms.every(q=>communityText(into?[t.title,t.boss,t.note,savedSummary(t)].join(' '):savedSummary(t)).includes(q)))
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   container.innerHTML='<section class="team savedCard"></section>'.repeat(rows.length)||
     (state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
@@ -2366,10 +2398,10 @@ function showShared(){
   $('#sharedImport').textContent=loaded?'Replace CSV':'Import CSV'
   $('#sharedClear').hidden=$('#sharedFilters').hidden=!loaded
   const arena=$('#sharedArena').value,done=$('#sharedDone').checked
-  const terms=$('#sharedSearch').value.toLowerCase().trim().split(/\s+/)
+  const terms=communityText($('#sharedSearch').value).trim().split(/\s+/)
   const rows=sharedRows.filter(t=>{
     if((arena&&t.boss!==arena)||(done&&t.status!==2))return false
-    const names=savedSummary(t).toLowerCase()
+    const names=communityText(savedSummary(t))
     return terms.every(term=>names.includes(term))
   }).map(source=>{
     // Reorder a display copy so changing settings never rewrites the imported CSV snapshot.
@@ -2641,7 +2673,7 @@ function battle(t,i){
   const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
   const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
   const names=collapsible?esc(savedSummary(t)):''
-  const drag=collapsible&&state.teamSort==='custom'?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
+  const drag=collapsible&&state.teamSort==='custom'&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
   const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Used</label>'
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
@@ -2849,7 +2881,8 @@ async function showHistory(){
   const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...rows.map(t=>t.boss)])]
   list.innerHTML='<section id="archivePanel"><select id="historyChoice" aria-label="Gauntlet history"></select>'+
     '<p>'+esc(arenas.join(' · '))+'</p><b>'+done+' cleared · '+(rows.length-done)+' uncleared · '+rows.length+' total</b>'+
-    '<div class="line"><button id="historyExport">Export CSV</button><button id="historyDelete">Delete from history</button></div></section>'
+    '<div class="line"><button id="historyExport">Export CSV</button><button id="historyDelete">Delete from history</button></div>'+
+    '<input type="search" id="archiveSearch" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon in this gauntlet"></section>'
   const select=$('#historyChoice')
   for(const item of entries)select.add(new Option(item.gauntletTitle+' · '+new Date(item.updated).toLocaleString(),item.id))
   select.value=entry.id
@@ -2865,13 +2898,17 @@ async function showHistory(){
   addMissing(entry.extraCards)
   const bind=foldControls(list,'history')
   $('#archivePanel').after(list.querySelector('.foldControl'))
+  const sections=[]
   for(const arena of arenas){
     const group=rows.filter(t=>t.boss===arena)
     if(!group.length)continue
     const count=group.filter(t=>t.status===2).length
     list.insertAdjacentHTML('beforeend','<h3 class="archiveArena">'+esc(arena)+' · '+count+'/'+group.length+'</h3>')
+    const section={heading:list.lastElementChild,cards:[]}
+    sections.push(section)
     for(const t of group){
       const card=document.createElement('section')
+      section.cards.push({card,t})
       const cleared=t.status===2
       card.className='team savedCard'+(cleared?' clearedArchive':'')
       list.append(card)
@@ -2882,6 +2919,21 @@ async function showHistory(){
       },status,status,entry.id)
     }
   }
+  const empty=document.createElement('p')
+  empty.textContent='No matching teams.'
+  empty.hidden=true
+  list.append(empty)
+  const search=$('#archiveSearch')
+  search.oninput=searchHandler(()=>{
+    const matches=teamMatcher(search.value)
+    let found=false
+    for(const {heading,cards} of sections){
+      for(const {card,t} of cards)card.hidden=!!matches&&!matches(t)
+      heading.hidden=cards.every(({card})=>card.hidden)
+      if(!heading.hidden)found=true
+    }
+    empty.hidden=found
+  })
 }
 
 async function resetGauntlet(){
@@ -3590,6 +3642,7 @@ function showSolos(){
   setup()
   const board=$('#list')
   const arenas=soloArenas()
+  $('#soloOptions')?.remove()
   const canBrowse=Boolean(state.roster||state.ignoreSoloInvestment)
   if(canBrowse)for(const boss of arenas){
     if(!soloIndex.has(boss)&&!soloErrors.has(boss)&&!pendingSolos.has(boss))retrieveSolos(boss)
@@ -3599,6 +3652,7 @@ function showSolos(){
     (retrieving?'Loading…':'Refresh')+'</button>'+
     '<small class="soloCredit"><a href="'+soloSheet+'/edit" target="_blank" rel="noopener">Solo document</a></small>'+
     '<div id="soloOptions"><label class="markUsed" id="ignoreLabel"><input id="ignoreInvestment" type="checkbox" '+(state.ignoreSoloInvestment?'checked':'')+'>Ignore roster investment</label></div>'
+  $('#tools').after($('#soloOptions'))
   $('#ignoreInvestment').onchange=e=>{
     state.ignoreSoloInvestment=e.target.checked
     save()
@@ -3608,6 +3662,7 @@ function showSolos(){
   const taken=assignments()
   const cards=[]
   const skipped=state.skippedSolos??=[]
+  const terms=communityText($('#search').value).split(/\s+/).filter(Boolean)
   const skipOpen=board.querySelector('.hiddenList[data-section=solos]')?.open
   // Keep arena-specific records so earlier skips and plan backups remain compatible.
   const current=entry=>arenas.includes(entry.boss)
@@ -3615,10 +3670,11 @@ function showSolos(){
   const groups=!canBrowse?[]:arenas.map(boss=>{
     const names=soloIndex.get(boss)
     const hidden=new Set(skipped.filter(s=>s.boss===boss).map(s=>s.key))
-    const available=arenaSolos(names,taken).available.filter(item=>!hidden.has(item.pair.key))
+    const available=arenaSolos(names,taken).available.filter(item=>!hidden.has(item.pair.key)&&
+      terms.every(term=>communityText(item.pair.name).includes(term)))
     const status=pendingSolos.has(boss)?(names?'Refreshing saved clears…':'Loading clears…'):soloErrors.has(boss)?
       'Could not retrieve solos. Try again.'+(names?' Showing previous results.':''):
-      !names?'Loading clears…':!available.length?'No available solos.':''
+      !names?'Loading clears…':!available.length?(terms.length?'No matching solos.':'No available solos.'):''
     return {boss,available,status}
   })
   const messages=!arenas.length?'Select arenas in Teams to see solos.':
@@ -3845,6 +3901,8 @@ function teams(){
   setup()
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
+  const matches=teamMatcher($('#search').value)
+  const results=matches?new Set(state.teams.filter(matches)):null
   const drafts=state.rotation.map(boss=>boss==='Unassigned'?null:
     (newTeams[boss]??={...newTeam(boss),members:{},status:1}))
   dashboard();recoveryControls()
@@ -3900,7 +3958,8 @@ function teams(){
   others.style.display=hidden.length?'':'none'
   others.innerHTML=hidden.length?'Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' '):''
   board.querySelectorAll('.laneTabs button').forEach((b,i)=>{
-    b.textContent=state.rotation[i]
+    const count=results?state.teams.filter(t=>t.boss===state.rotation[i]&&results.has(t)).length:0
+    b.textContent=state.rotation[i]+(results&&state.rotation[i]!=='Unassigned'?' ('+count+')':'')
     b.setAttribute('aria-pressed',String(active===i))
     b.onclick=()=>{active=i;teams()}
   })
@@ -3936,9 +3995,10 @@ function teams(){
     })
     entries.sort(compareTeams)
     el.querySelector('.boss span').textContent=entries.length
-    const items=notes.concat(entries).map(({t,i})=>({key:t,html:battle(t,i)}))
-    if(draft)items.unshift({key:draft,html:battle(draft)})
-    syncCards(container,items,(card,t)=>bindTeam(card,t,t===draft))
+    const items=notes.concat(entries).filter(({t})=>!results||results.has(t)).map(({t,i})=>({key:t,html:battle(t,i)}))
+    if(draft&&!results)items.unshift({key:draft,html:battle(draft)})
+    syncCards(container,items,(card,t)=>bindTeam(card,t,t===draft),
+      results&&draft?'<p>No matching teams.</p>':'')
   })
   function bindTeam(el,t,creating){
     const handle=el.querySelector('.dragTeam')
@@ -3990,11 +4050,16 @@ function picker(t,j){
     $('.pickerBody').insertAdjacentHTML('afterbegin','<button id="clearSlot">Remove unavailable pair</button>')
     $('#clearSlot').onclick=()=>removePair(t,j)
   }
-  const taken=assignments()
-  for(const key of t.keys){
-    const x=byKey.get(key)
-    if(x&&!taken.has(allocationId(x)))taken.set(allocationId(x),'Planned')
-  }
+  // A replacement releases only this slot's family, never another slot's allocation.
+  const current=byKey.get(t.keys[j])
+  const taken=assignments(t)
+  const teamStatus=t.status===2?'Used':'Planned'
+  t.keys.forEach((key,index)=>{
+    if(index===j&&current?.species)return
+    const id=allocationId(byKey.get(key))
+    if(id&&taken.get(id)!=='Used')taken.set(id,teamStatus)
+  })
+  const statusFor=x=>x===current?teamStatus:taken.get(allocationId(x))
   const available=[...catalog.pairs.filter(isOwned),...catalog.eggs]
   const pickOrder=pairSorter($('#pickSort'),filter,pickerSort)
   pairFilters($('#pickRole'),$('#pickType'),available)
@@ -4013,16 +4078,16 @@ function picker(t,j){
     const role=$('#pickRole').value,type=$('#pickType').value
     const usage=$('#pickUsage').value
     const source=$('#pickSource').value
-    const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&matchesUsage(taken.get(allocationId(x)),usage)&&matchesFilters(x,role,type)&&
+    const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&matchesUsage(statusFor(x),usage)&&matchesFilters(x,role,type)&&
       terms.every(s=>searchText(x).includes(s)))
     matches.sort(pickOrder)
     function choice(x){
-      const status=taken.get(allocationId(x))
+      const status=statusFor(x)
       const meta=[x.species?(isOwned(x)?'Eggmon':'Not owned'):'',status,investment(x,false)].filter(Boolean).join(' · ')
       return '<button'+(!isOwned(x)?' disabled class="notOwned"':status?' disabled':'')+(!isOwned(x)?'':status==='Used'?' class="usedPair"':status?' class="plannedPair"':'')+'>'+portrait(x)+'<span>'+esc(x.name)+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
     }
     syncCards($('#choices'),matches.map(x=>({key:x,html:choice(x)})),(b,x)=>b.onclick=()=>{
-      if(!isOwned(x)||taken.has(allocationId(x)))return
+      if(!isOwned(x)||statusFor(x))return
       while(t.keys.length<=j)t.keys.push(null)
       if(t.keys[j]&&state.teams.includes(t)&&!checkpoint('pair replacement'))return
       if(t.keys[j])delete t.members[t.keys[j]]
