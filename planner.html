@@ -825,10 +825,8 @@ function dashboard(){
   const taken=assignments()
   function assignmentRow(label,pairs){
     // A family counts once even when different roles or stages appear in the plan.
-    const group=x=>x.family??x.id
-    const owned=new Set(pairs.filter(isOwned).map(group))
-    const used=new Set(pairs.filter(x=>taken.has(x.id)).map(group))
-    const assigned=[...owned].filter(id=>used.has(id)).length
+    const owned=new Set(pairs.filter(isOwned).map(allocationId))
+    const assigned=[...owned].filter(id=>taken.has(id)).length
     return '<tr><th scope="row">'+label+'</th><td>'+(owned.size-assigned)+'</td><td>'+assigned+'</td></tr>'
   }
   const missing=missingFrom(state.roster)
@@ -1148,7 +1146,7 @@ function eggCard(family,variants,selected,assigned){
       '<div class="roles" role="group" aria-label="'+esc(x.species)+' role">'+roles.map(v=>
       '<button '+(isOwned(v)?'':'disabled ')+'aria-pressed="'+(v===x&&isOwned(v))+'">'+roleName(v)+'</button>').join('')+'</div>'
     card.innerHTML='<div class="line">'+portrait(x)+'<b>'+esc(x.species)+'</b>'+toggle+'</div>'+controls+
-      '<button class="inspect">'+(assigned.has(x.id)?'In team · ':'')+'View</button>'
+      '<button class="inspect">'+(assigned.has(allocationId(x))?'In team · ':'')+'View</button>'
     function choose(next,focus){
       eggChoice.set(family,next)
       show(next)
@@ -1801,11 +1799,18 @@ function switchTab(i){
 $('#arenaView').onchange=$('#usage').onchange=$('#pairType').onchange=$('#role').onchange=render
 $('#search').oninput=searchHandler(render)
 const usageOptions='<option value="">All pairs</option><option value="used">Used</option><option value="unused">Unused</option><option value="allocated">Allocated</option><option value="unallocated">Unallocated</option>'
-function assignments(){
+// Keep variant keys for portraits, ownership and exports. A streak spends the whole Eggmon family.
+function allocationId(x){
+  return x?.family?'egg-family:'+x.family:x?.id
+}
+function assignments(except){
   const result=new Map()
-  for(const team of state.teams)for(const key of team.keys){
-    const x=byKey.get(key)
-    if(x)result.set(x.id,team.status===2?'Used':'Planned')
+  for(const team of state.teams){
+    if(team===except)continue
+    for(const key of team.keys){
+      const id=allocationId(byKey.get(key))
+      if(id&&result.get(id)!=='Used')result.set(id,team.status===2?'Used':'Planned')
+    }
   }
   return result
 }
@@ -1859,7 +1864,7 @@ function render(){
       :catalog.bosses.filter(b=>!arena||b.name===arena)
   }
   const rows=tab===2?source:source.filter(x=>{
-    if(tab===0&&(!isOwned(x)||!matchesUsage(assigned.get(x.id),usage)))return false
+    if(tab===0&&(!isOwned(x)||!matchesUsage(assigned.get(allocationId(x)),usage)))return false
     const hay=searchText(x)
     return matchesFilters(x,role,type)&&terms.every(t=>hay.includes(t))
   })
@@ -1867,8 +1872,8 @@ function render(){
   $('#heading').innerHTML='<h2>'+[roster?'My roster':'All sync pairs','Egg Pokémon','Legendary Arenas'][tab]+'</h2><small>'+rows.length+(rows.length===1?' result':' results')+'</small>'
   function card(x){
     if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+esc(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
-    const meta=[assigned.get(x.id),investment(x,false)].filter(Boolean).join(' · ')
-    return '<button class="card'+(assigned.get(x.id)==='Used'?' usedPair':assigned.has(x.id)?' plannedPair':'')+'">'+portrait(x)+'<span><b>'+esc(x.name)+'</b>'+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
+    const meta=[assigned.get(allocationId(x)),investment(x,false)].filter(Boolean).join(' · ')
+    return '<button class="card'+(assigned.get(allocationId(x))==='Used'?' usedPair':assigned.has(allocationId(x))?' plannedPair':'')+'">'+portrait(x)+'<span><b>'+esc(x.name)+'</b>'+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
   }
   const list=$('#list')
   const batch=48
@@ -1940,7 +1945,7 @@ function details(x){
         '<a href="https://bulbapedia.bulbagarden.net/wiki/Egg_Pok%C3%A9mon_(Masters)" target="_blank" rel="noopener">Egg data ↗</a>'
       else html+='<p>Move data pending for this variant.</p>'
     }
-    html+=!isOwned(x)?'<p>Not listed in your imported roster.</p>':assignments().has(x.id)?'<p>Already assigned to a team.</p>':'<div><button id="add" class="primary">Add to team</button></div>'
+    html+=!isOwned(x)?'<p>Not listed in your imported roster.</p>':assignments().has(allocationId(x))?'<p>Already assigned to a team.</p>':'<div><button id="add" class="primary">Add to team</button></div>'
   }
   $('article').innerHTML=html
   if($('#add'))$('#add').onclick=()=>{
@@ -2096,11 +2101,12 @@ function saveToLibrary(t,existing=false){
 function loadBlocker(t,except){
   if((except??t).boss==='Unassigned')return 'Choose an arena in Teams first.'
   if(!except&&!state.rotation.includes(t.boss))return "Outside current rotation. Use the arena dropdowns in Teams to add this battle."
-  const taken=new Set(state.teams.filter(team=>team!==except).flatMap(team=>team.keys.map(key=>byKey.get(key)?.id)))
+  const taken=assignments(except)
   for(const key of t.keys.filter(Boolean)){
     const x=byKey.get(key)
     if(!isOwned(x))return 'Outside roster · '+(x?.name||'Unavailable pair')
-    if(taken.has(x.id))return 'Already assigned · '+x.name
+    if(taken.has(allocationId(x)))return 'Already assigned · '+x.name
+    taken.set(allocationId(x),'Planned')
   }
   return ''
 }
@@ -3140,9 +3146,9 @@ async function fetchCommunity(){
 }
 function communityPairBlocker(clear,taken){
   const [a,b]=clear.units.map(u=>byKey.get(u.key))
-  if(!a||!b||a.id===b.id)return 'Pair match needs review'
+  if(!a||!b||allocationId(a)===allocationId(b))return 'Pair match needs review'
   if(!isOwned(a)||!isOwned(b))return 'Outside roster'
-  if(taken.has(a.id)||taken.has(b.id))return 'Already allocated'
+  if(taken.has(allocationId(a))||taken.has(allocationId(b)))return 'Already allocated'
   return ''
 }
 function communityBlocker(clear,taken){
@@ -3559,7 +3565,7 @@ function arenaSolos(names,taken){
   if(!names)return {available:[],missed:0}
   const matches=new Map()
   function candidate(pair,label){
-    if(!isOwned(pair)||taken.has(pair.id))return null
+    if(!isOwned(pair)||taken.has(allocationId(pair)))return null
     const match=chooseClear(state.ignoreSoloInvestment?null:ratingFor(pair),names.get(label))
     return match?{pair,...match}:null
   }
@@ -3671,7 +3677,7 @@ function showSolos(){
   board.querySelectorAll('.soloNotes').forEach(button=>button.onclick=()=>showSoloNotes(cards[button.dataset.card]))
   board.querySelectorAll('.addSolo').forEach((button,i)=>button.onclick=()=>{
     const {boss,pair:x,clear}=cards[i]
-    if(assignments().has(x.id)||!isOwned(x))return
+    if(assignments().has(allocationId(x))||!isOwned(x))return
     state.teams.push({...newTeam(boss),Grids:clear.grid||'',Reference:clear.video||'',note:soloPlanNote(clear)})
     assignPair(state.teams.length-1,x.key)
     showSolos()
@@ -3776,9 +3782,9 @@ function exchangePairs(team,from,other,dest){
       if(!key)continue
       const pair=byKey.get(key)
       if(!pair||!isOwned(pair))return 'Choose a pair in your roster'
-      if(row.keys.some((k,i)=>i!==index&&byKey.get(k)?.id===pair.id))
+      if(row.keys.some((k,i)=>i!==index&&allocationId(byKey.get(k))===allocationId(pair)))
         return 'That pair is already on this team'
-      if(state.teams.includes(row)&&state.teams.some(t=>t!==team&&t!==other&&t.keys.some(k=>byKey.get(k)?.id===pair.id)))
+      if(state.teams.includes(row)&&state.teams.some(t=>t!==team&&t!==other&&t.keys.some(k=>allocationId(byKey.get(k))===allocationId(pair))))
         return 'That pair is already assigned to another team'
     }
     if(team.members[first])other.members[first]=team.members[first]
@@ -3987,7 +3993,7 @@ function picker(t,j){
   const taken=assignments()
   for(const key of t.keys){
     const x=byKey.get(key)
-    if(x&&!taken.has(x.id))taken.set(x.id,'Planned')
+    if(x&&!taken.has(allocationId(x)))taken.set(allocationId(x),'Planned')
   }
   const available=[...catalog.pairs.filter(isOwned),...catalog.eggs]
   const pickOrder=pairSorter($('#pickSort'),filter,pickerSort)
@@ -3998,16 +4004,16 @@ function picker(t,j){
     const role=$('#pickRole').value,type=$('#pickType').value
     const usage=$('#pickUsage').value
     const source=$('#pickSource').value
-    const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&matchesUsage(taken.get(x.id),usage)&&matchesFilters(x,role,type)&&
+    const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&matchesUsage(taken.get(allocationId(x)),usage)&&matchesFilters(x,role,type)&&
       terms.every(s=>pickerText.get(x).includes(s)))
     matches.sort(pickOrder)
     function choice(x){
-      const status=taken.get(x.id)
+      const status=taken.get(allocationId(x))
       const meta=[x.species?(isOwned(x)?'Eggmon':'Not owned'):'',status,investment(x,false)].filter(Boolean).join(' · ')
       return '<button'+(!isOwned(x)?' disabled class="notOwned"':status?' disabled':'')+(!isOwned(x)?'':status==='Used'?' class="usedPair"':status?' class="plannedPair"':'')+'>'+portrait(x)+'<span>'+esc(x.name)+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
     }
     syncCards($('#choices'),matches.map(x=>({key:x,html:choice(x)})),(b,x)=>b.onclick=()=>{
-      if(!isOwned(x))return
+      if(!isOwned(x)||taken.has(allocationId(x)))return
       while(t.keys.length<=j)t.keys.push(null)
       if(t.keys[j]&&state.teams.includes(t)&&!checkpoint('pair replacement'))return
       if(t.keys[j])delete t.members[t.keys[j]]
@@ -4446,6 +4452,7 @@ function teamReader(check,index,full){
     for(const key of t.keys){
       if(key===null)continue
       const x=index.get(key)
+      // Preserve distinct variants in legacy records. Live additions use allocationId.
       check(x&&(full||library||isOwned(x))&&!taken.has(x.id))
       taken.add(x.id)
       const m=t.members?.[key]
@@ -4504,7 +4511,15 @@ async function restore(event){
       'Replace the current plan with '+teams.length+' teams? '+(plan.library?'Saved Teams will also be replaced with '+library.length+' entries. ':'')+'Your roster will stay unchanged.'
     const warning=[...teams,...library,...Object.values(drafts)].some(exceedsTeamLimits)?
       ' Some fields exceed current limits. Restore their full contents?':''
-    if(!await ask(message+warning,'Restore'))return
+    const seenFamilies=new Set(),conflicts=new Set()
+    for(const team of teams)for(const key of team.keys){
+      const family=index.get(key)?.family
+      if(!family)continue
+      if(seenFamilies.has(family))conflicts.add(family)
+      seenFamilies.add(family)
+    }
+    const duplicates=conflicts.size?' This plan repeats Eggmon families ('+[...conflicts].join(', ')+'). Only one variant per family can be used. Remove extra variants after restoring.':''
+    if(!await ask(message+warning+duplicates,'Restore'))return
     const next={...state,teams,library,archiveId:null,gauntletTitle:plan.gauntletTitle||''}
     if(full)Object.assign(next,{roster:plan.roster,eggRoster:plan.eggRoster,extraCards:plan.extraCards})
     else next.rotation=plan.rotation
