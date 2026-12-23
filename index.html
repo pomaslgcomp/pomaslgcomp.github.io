@@ -136,7 +136,10 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .card>.line{grid-column:1/-1}
 .card:has(>.face)>.line{grid-column:2}
 #list.board{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:14px}
-.laneTabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;position:sticky;top:0;z-index:4;background:var(--page)}
+.laneTabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;position:sticky;top:0;z-index:4;padding:4px 0;background:var(--page)}
+/* Extend the pinned background and bottom rule without widening the scrollable layout. */
+.laneTabs::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  border-image:linear-gradient(var(--page) calc(100% - 1px),var(--line) calc(100% - 1px)) 0 fill / 0 / 0 100vw}
 .laneTabs button,.boss .arenaLabel{display:none}
 #list>#tools,#list>#teamOrder{grid-column:1/-1;margin:0}
 .draftLane .teamCard{margin:0;border-radius:10px}
