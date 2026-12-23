@@ -136,12 +136,15 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .card>.line{grid-column:1/-1}
 .card:has(>.face)>.line{grid-column:2}
 #list.board{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:14px}
-.laneTabs{display:none}
+.laneTabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;position:sticky;top:0;z-index:4;background:var(--page)}
+.laneTabs button,.boss .arenaLabel{display:none}
+#list>#tools,#list>#teamOrder{grid-column:1/-1;margin:0}
+.draftLane .teamCard{margin:0;border-radius:10px}
+.teamRows .battle{border-radius:10px}
 .boss,.run,.links,.legend,.others{display:flex;align-items:center;gap:8px}
-.boss{background:#155651;color:white;padding:4px 12px;border-radius:12px 12px 0 0;position:sticky;top:0;z-index:1}
+.boss{background:#155651;color:white;padding:4px 12px;border-radius:10px;position:relative}
 .boss select,.run select{flex:1;min-width:0;background:transparent;border:none;font-weight:700;padding:8px 0}
 .boss select{font-size:18px}.boss option{color:var(--text);background:var(--surface)}
-.boss span{background:#fff2;border-radius:20px;min-width:27px;text-align:center;font-size:13px}
 .teamCard{background:var(--surface);border:1px solid var(--line);padding:0 10px;margin-bottom:7px;border-radius:0 0 10px 10px}
 .battle+.battle,.newTeam+.battle{border-radius:10px}
 .badge{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -178,10 +181,15 @@ article select{margin-left:8px}
 #find{width:100%;margin:10px 0}
 @media(max-width:900px){
 #list.board{grid-template-columns:minmax(0,1fr)}
-.lane:not(.current){display:none}
-.laneTabs{display:flex;gap:3px}
-.laneTabs button{flex:1;padding:10px 2px;font-size:13px}
-.laneTabs [aria-pressed=true]{background:#155651;color:white}
+.lane:not(.current),.draftLane:not(.current){display:none}
+.laneTabs{gap:3px}
+.laneTabs .boss{padding:0;gap:0;background:transparent}
+.laneTabs button,.boss .arenaLabel{text-align:center;width:100%;height:100%;font-size:13px;line-height:1.5;padding:10px 2px;overflow-wrap:anywhere}
+.laneTabs button{display:block;color:var(--text)}
+.boss:not(.current) select,.boss.current button{display:none}
+.boss.current .arenaLabel{display:grid;place-items:center;background:#155651;border:1px solid var(--line);border-radius:9px;font-weight:650}
+.boss.current select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.boss.current:focus-within{outline:2px solid var(--link)}
 #heading{gap:6px;flex-wrap:wrap}
 #backup{font-size:12px;padding:10px}
 input,select,article textarea,article input[type=url]{font-size:16px}
@@ -1790,7 +1798,8 @@ function switchTab(i){
   }
   $('#soloOptions')?.remove()
   const searchable=[3,4,6,7].includes(i)
-  // Keep the search below the summary or backup panel and before list options.
+  // Move reusable controls out before another view replaces the team board.
+  $('#list').before($('#teamOrder'))
   if(i===3||i===4)$('#teamOrder').before($('#tools'))
   else $('#runStats').before($('#tools'))
   const heading=$('#heading')
@@ -3946,27 +3955,29 @@ function teams(){
   }
   const board=$('#list')
   if(!board.firstElementChild?.classList.contains('laneTabs')){
-    board.innerHTML='<div class="laneTabs">'+state.rotation.map((b,i)=>'<button aria-pressed="'+(active===i)+'">'+esc(b)+'</button>').join('')+'</div>'+
-      state.rotation.map((boss,lane)=>
-        '<div class="lane"><div class="boss"><select aria-label="Arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select><span></span></div><div class="teamRows"></div></div>'
-      ).join('')+
+    board.innerHTML='<div class="laneTabs">'+state.rotation.map((boss,lane)=>
+      '<div class="boss"><button></button><span class="arenaLabel" aria-hidden="true"></span>'+
+      '<select aria-label="Change arena '+(lane+1)+'">'+options(['Unassigned',...bosses],boss)+'</select></div>'
+    ).join('')+'</div>'+
+      '<div class="draftLane"></div>'.repeat(3)+
+      '<div class="lane"><div class="teamRows"></div></div>'.repeat(3)+
       '<div class="others"></div>'+
       '<div class="legend">'+
       '<p>Select a portrait to edit</p></div>'
   }
+  const tools=$('#tools')
+  if(tools.parentElement!==board)board.querySelector('.lane').before(tools,$('#teamOrder'))
   const others=board.querySelector('.others')
   others.style.display=hidden.length?'':'none'
   others.innerHTML=hidden.length?'Other saved teams · '+hidden.map(b=>'<button>'+esc(b)+'</button>').join(' '):''
-  board.querySelectorAll('.laneTabs button').forEach((b,i)=>{
-    const count=results?state.teams.filter(t=>t.boss===state.rotation[i]&&results.has(t)).length:0
-    b.textContent=state.rotation[i]+(results&&state.rotation[i]!=='Unassigned'?' ('+count+')':'')
-    b.setAttribute('aria-pressed',String(active===i))
-    b.onclick=()=>{active=i;teams()}
-  })
   board.querySelectorAll('.others button').forEach(b=>b.onclick=()=>{focusBoss(b.textContent);save();teams()})
+  const headers=board.querySelectorAll('.boss'),draftLanes=board.querySelectorAll('.draftLane')
   board.querySelectorAll('.lane').forEach((el,i)=>{
-    el.classList.toggle('current',i===active)
-    const arena=el.querySelector('.boss select')
+    const header=headers[i],editor=draftLanes[i]
+    for(const node of [header,editor,el])node.classList.toggle('current',i===active)
+    const arena=header.querySelector('select')
+    const b=header.querySelector('button')
+    b.onclick=()=>{active=i;teams()}
     if(arena.value!==state.rotation[i])arena.value=state.rotation[i]
     arena.onchange=e=>{
       const j=state.rotation.indexOf(e.target.value)
@@ -3975,15 +3986,6 @@ function teams(){
     }
     const boss=state.rotation[i],draft=drafts[i]
     const container=el.querySelector('.teamRows')
-    if(singleLane.matches&&i!==active){
-      container.replaceChildren()
-      return
-    }
-    const placeholder=el.querySelector(':scope > .teamCard')
-    if(draft)placeholder?.remove()
-    else if(!placeholder){
-      container.insertAdjacentHTML('beforebegin','<div class="teamCard"><p>Choose an arena above to add a team.</p></div>')
-    }
     // Keep row IDs tied to the original plan.
     const entries=[],notes=[]
     state.teams.forEach((t,index)=>{
@@ -3993,10 +3995,17 @@ function teams(){
       if(size)entries.push({t,i:index,size})
       else notes.push({t,i:index})
     })
+    b.textContent=boss
+    header.querySelector('.arenaLabel').textContent=boss
+    if(singleLane.matches&&i!==active){
+      editor.replaceChildren()
+      container.replaceChildren()
+      return
+    }
+    syncCards(editor,draft?[{key:draft,html:battle(draft)}]:[],(card,t)=>bindTeam(card,t,true),
+      '<div class="teamCard"><p>Choose an arena above to add a team.</p></div>')
     entries.sort(compareTeams)
-    el.querySelector('.boss span').textContent=entries.length
     const items=notes.concat(entries).filter(({t})=>!results||results.has(t)).map(({t,i})=>({key:t,html:battle(t,i)}))
-    if(draft&&!results)items.unshift({key:draft,html:battle(draft)})
     syncCards(container,items,(card,t)=>bindTeam(card,t,t===draft),
       results&&draft?'<p>No matching teams.</p>':'')
   })
