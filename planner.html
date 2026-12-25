@@ -179,7 +179,7 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 #choices button{width:100%;display:flex;align-items:center;text-align:left;gap:12px;margin:5px 0;padding:6px}
 article label{display:block;margin:14px 0}
-article input[type=url],textarea{width:100%;display:block;border:1px solid var(--line);border-radius:8px;padding:10px;color:inherit;font:inherit}
+article input[inputmode=url],textarea{width:100%;display:block;border:1px solid var(--line);border-radius:8px;padding:10px;color:inherit;font:inherit}
 article select{margin-left:8px}
 #find{width:100%;margin:10px 0}
 @media(max-width:900px){
@@ -195,7 +195,7 @@ article select{margin-left:8px}
 .boss.current:focus-within{outline:2px solid var(--link)}
 #heading{gap:6px;flex-wrap:wrap}
 #backup{font-size:12px;padding:10px}
-input,select,article textarea,article input[type=url]{font-size:16px}
+input,select,article textarea,article input[inputmode=url]{font-size:16px}
 }
 .transfer{grid-column:1/-1;color:var(--muted);font-size:13px}
 body:has(.board) #hero div{padding:16px 22px}
@@ -303,7 +303,8 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .orderActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
 #applySettings:disabled{opacity:.45;cursor:default}
 .teamSort{display:flex;align-items:center;gap:4px;min-width:0}
-.teamSort select{padding:9px 6px;flex:1}
+.teamSort select{padding:9px 6px;flex:1 1 auto}
+@media(max-width:360px){.teamSort{display:grid;grid-template-columns:1fr 42px}.teamSort #teamStatus{grid-column:1/-1;width:100%}}
 #reverseTeams{font-size:20px;padding:0;width:42px;height:42px}
 #defaultOrder{display:block;margin:6px 0;width:100%}
 #playerName{display:block;width:100%;font-size:16px;margin-top:5px}
@@ -609,7 +610,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <main class="frame">
 <section id="hero">
 
-<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.10</span></h1>
+<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.11</span></h1>
 </div></section>
 <button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
@@ -633,7 +634,9 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
 <div id="streakName" hidden><input id="gauntletTitle" type="text" maxlength="60" aria-label="Gauntlet title" placeholder="Gauntlet title"><button id="archiveNow">Save to history</button></div>
 <div id="teamOrder" hidden>
-  <div class="teamSort"><select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
+  <div class="teamSort">
+    <select id="teamStatus" aria-label="Filter teams by status"><option value="">All teams</option><option value="completed">Completed</option><option value="planned">Planned</option></select>
+    <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
   </div>
   <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed clears to bottom</label>
@@ -709,7 +712,12 @@ function simplify(x){
   if(copyNumbers.has(x.key)){
     x.id=x.key
     x.trackerName??=x.name
-    x.name=x.trackerName+' #'+copyNumbers.get(x.key)
+    // Only the display label follows ownership. IDs and Tracker names stay stable.
+    const number=copyNumbers.get(x.key)
+    const other=number===1?x.key+'|2':x.key.slice(0,-2)
+    Object.defineProperty(x,'name',{enumerable:true,configurable:true,get(){
+      return state.roster?.[x.key]&&!state.roster[other]?x.trackerName:x.trackerName+' #'+number
+    }})
   }
   if(x.species&&eggSkills[x.key]){
     const {type,weakness,...skills}=eggSkills[x.key]
@@ -1021,8 +1029,11 @@ async function readTracker(text){
     for(const key of new Set(variants.map(row=>row.matches[0].key))){
       const group=variants.filter(row=>row.matches[0].key===key)
       const {matches,settings}=group[0]
-      if(group.length===matches.length&&matches.every(pair=>copyNumbers.has(pair.key))){
-        for(const pair of matches)roster[pair.key]=group[copyNumbers.get(pair.key)-1].settings
+      if(group.length<=matches.length&&matches.every(pair=>copyNumbers.has(pair.key))){
+        for(const pair of matches){
+          const row=group[copyNumbers.get(pair.key)-1]
+          if(row)roster[pair.key]=row.settings
+        }
       }else if(group.length===matches.length&&group.every(row=>row.line===group[0].line)){
         for(const pair of matches)roster[pair.key]={...settings}
       }else unresolved.push(...group)
@@ -1704,6 +1715,33 @@ function renderGauge(){
 }
 
 // Only the most recent input should update the list that owns it.
+// Select once per focus, after the browser positions the caret on tap.
+// Delegate so fields created inside editors and pickers behave the same way.
+const filledField=el=>el.matches('textarea,input:not([type]),input[type=text],input[type=search],input[type=url]')&&!el.readOnly&&el.value
+let tappedField=null,autoSelected=null
+document.addEventListener('pointerdown',({target,pointerType})=>{
+  // Release the automatic selection before a second touch places the caret.
+  if(pointerType==='touch'&&target===autoSelected&&target.selectionStart===0&&target.selectionEnd===target.value.length)
+    target.setSelectionRange(0,0)
+  autoSelected=null
+  tappedField=target!==document.activeElement&&filledField(target)?target:null
+},true)
+document.addEventListener('pointercancel',()=>{tappedField=null},true)
+document.addEventListener('focusin',({target})=>{
+  if(target!==tappedField&&filledField(target)){
+    target.select()
+    autoSelected=target
+  }
+})
+document.addEventListener('click',({target})=>{
+  const firstTap=target===tappedField
+  tappedField=null
+  if(firstTap&&target===document.activeElement&&target.selectionStart===target.selectionEnd&&filledField(target)){
+    target.select()
+    autoSelected=target
+  }
+},true)
+
 function searchHandler(refresh){
   let timer
   return event=>{
@@ -1753,8 +1791,9 @@ function syncCards(container,items,bind,empty=''){
     next=el.nextElementSibling
   }
 }
-// Keep navigation with this history entry, alongside the browser's scroll position.
+// Retain history navigation as a fallback when device storage is unavailable.
 function rememberView(){
+  schedulePosition()
   const previous=history.state?.companionView
   if(previous?.tab===tab&&previous.active===active&&previous.shared===viewingShared)return
   try{
@@ -1860,6 +1899,7 @@ function investment(x,showRating=true){
 }
 const rosterText=new WeakMap()
 function searchText(x){
+  if(copyNumbers.has(x.key))return x.name.toLowerCase()
   if(!rosterText.has(x))rosterText.set(x,(x.species||x.name).toLowerCase())
   return rosterText.get(x)
 }
@@ -1912,7 +1952,7 @@ function render(){
   const batch=48
   // Leave enough rows for the browser to restore a deep scroll on reload.
   const unfiltered=tab===0&&!$('#search').value&&!role&&!type&&!usage
-  const previous=unfiltered?Number(history.state?.rosterDepth)||0:0
+  const previous=unfiltered?Number(history.state?.rosterDepth||savedView?.depth)||0:0
   const limit=tab===0&&window.IntersectionObserver?Math.max(batch,previous):rows.length
   const item=x=>({key:x,html:card(x)})
   const bind=(b,x)=>b.onclick=()=>details(x)
@@ -2033,18 +2073,25 @@ function linkFields(team,prefix=''){
   return linkNames.map(k=>'<div class="linkField"><label for="'+prefix+k+'">'+k+'</label>'+
     '<button type="button" data-clip="copy" aria-label="Copy '+k+'">Copy</button>'+
     '<button type="button" data-clip="paste" aria-label="Paste '+k+'">Paste</button>'+
-    '<input type="url" maxlength="'+teamLimits[k]+'" pattern="https?://.+" placeholder="https://" id="'+prefix+k+'" value="'+esc(team[k]||'')+'">'+
+    '<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="'+teamLimits[k]+'" placeholder="Paste link" id="'+prefix+k+'" value="'+esc(displayLink(team[k]||''))+'">'+
     '<small role="status"></small></div>').join('')
 }
 function normalizeTeamLink(value){
-  return value.trim().replace(/^(?:https:\/\/|\/\/)?(pomatools\.github\.io|(?:www\.|m\.)?youtube\.com|youtu\.be)(?=[/?#]|$)/i,
+  return value.trim().replace(/^https?:/i,s=>s.toLowerCase()).replace(/^(?:https:\/\/|\/\/)?(pomatools\.github\.io|(?:www\.)?pomatools\.site|(?:www\.|m\.)?youtube\.com|youtu\.be|discord\.com)(?=[/?#]|$)/i,
     (_,host)=>'https://'+host.toLowerCase())
 }
+// Only hide HTTPS when the same URL can be reconstructed without guessing.
+function displayLink(value){
+  const bare=value.replace(/^https:\/\//,'')
+  return normalizeTeamLink(bare)===value?bare:value
+}
+function validTeamLink(text){
+  if(!/^https?:\/\/[^\s]+$/i.test(text))return false
+  try{new URL(text);return true}catch{return false}
+}
 async function readLink(){
-  const text=normalizeTeamLink(await navigator.clipboard.readText())
-  if(!/^https?:\/\/[^\s]+$/i.test(text))return null
-  try{new URL(text)}catch{return null}
-  return text.replace(/^https?:/i,scheme=>scheme.toLowerCase())
+  const text=(await navigator.clipboard.readText()).trim()
+  return validTeamLink(normalizeTeamLink(text))?text:null
 }
 function attachFields(){
   const notes=$('article textarea')
@@ -2058,10 +2105,13 @@ function attachFields(){
   // Existing longer backup values can stay unchanged, but new edits must fit.
   $('article form').addEventListener('submit',event=>{
     for(const field of event.currentTarget.querySelectorAll('[maxlength]')){
-      if(field.value.length<=field.maxLength||field.value===field.defaultValue)continue
+      const link=field.inputMode==='url'
+      const value=link?normalizeTeamLink(field.value):field.value
+      const invalid=link&&value&&!validTeamLink(value)
+      if(!invalid&&(value.length<=field.maxLength||field.value===field.defaultValue))continue
       event.preventDefault()
       event.stopImmediatePropagation()
-      field.setCustomValidity('Use up to '+field.maxLength+' characters.')
+      field.setCustomValidity(invalid?'Enter a valid HTTP or HTTPS link.':'Use up to '+field.maxLength+' characters including the prefix.')
       field.reportValidity()
       field.setCustomValidity('')
       return
@@ -2071,8 +2121,6 @@ function attachFields(){
     const input=field.querySelector('input'),message=field.querySelector('small')
     const copy=field.querySelector('[data-clip=copy]')
     input.oninput=()=>{
-      const link=normalizeTeamLink(input.value)
-      if(link!==input.value)input.value=link
       copy.disabled=!input.value
       message.textContent=''
     }
@@ -2081,13 +2129,13 @@ function attachFields(){
       const before=input.value
       try{
         if(button===copy){
-          await navigator.clipboard.writeText(before)
+          await navigator.clipboard.writeText(normalizeTeamLink(before))
           message.textContent='Copied'
         }else{
           const text=await readLink()
           if(!field.isConnected||input.value!==before)return
           if(!text){message.textContent='Copy one HTTP or HTTPS link first.';return}
-          if(text.length>input.maxLength){message.textContent='Link exceeds '+input.maxLength+' characters.';return}
+          if(normalizeTeamLink(text).length>input.maxLength){message.textContent='Link exceeds '+input.maxLength+' characters.';return}
           input.value=text
           input.oninput()
           message.textContent='Pasted. Save to keep changes.'
@@ -2131,7 +2179,7 @@ function saveToLibrary(t,existing=false){
     copy.title=existing?title:title.slice(0,120)
     copy.status=1
     copy.note=$('#savedNote').value
-    for(const k of ['Grids','Reference'])copy[k]=$('#saved'+k).value
+    for(const k of ['Grids','Reference'])copy[k]=normalizeTeamLink($('#saved'+k).value)
     const index=state.library.findIndex(row=>teamIdentity(row)===teamIdentity(copy))
     if(!existing&&index>=0&&!await ask('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?','Replace'))return
     if((existing||index>=0)&&!checkpoint('saved team replacement'))return
@@ -2296,7 +2344,8 @@ function hiddenId(arena,keys){
   return JSON.stringify([arena,keys.filter(Boolean).sort()])
 }
 const savedId=t=>hiddenId(t.boss,t.keys)
-const duoId=g=>hiddenId(g.boss,g.versions[0].units.map(u=>u.key))
+const duoUnitId=u=>u.anyAlcremie?'Player & Alcremie':u.key
+const duoId=g=>hiddenId(g.boss,g.versions[0].units.map(duoUnitId))
 function hiddenLabel(id){
   const [arena,keys]=JSON.parse(id)
   return arena+' · '+keys.map(k=>byKey.get(k)?.name||k).join(' + ')
@@ -2685,7 +2734,7 @@ function battle(t,i){
   const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
   const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
   const names=collapsible?esc(savedSummary(t)):''
-  const drag=collapsible&&state.teamSort==='custom'&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
+  const drag=collapsible&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys">⠿</button>':''
   const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Used</label>'
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
@@ -2959,7 +3008,7 @@ async function resetGauntlet(){
   const before=JSON.stringify(state.teams)
   if($('#archiveOnReset').checked&&!await archiveStreak())return
   if(before!==JSON.stringify(state.teams))return notify('Teams changed during save. Check your plan and reset again.')
-  const next={...state,gauntletTitle:'',archiveId:null,teams:[],skippedSolos:[],hiddenTeams:[],hiddenDuos:[],rotation}
+  const next={...state,gauntletTitle:'',archiveId:null,teamStatus:'',teams:[],skippedSolos:[],hiddenTeams:[],hiddenDuos:[],rotation}
   if(!checkpoint('gauntlet reset','undo')){
     notify('Could not save an undo copy. Nothing was reset.')
     return
@@ -3046,6 +3095,9 @@ function clearLink(value, kind){
   }
   // Only direct resource paths. Rebuild links on the original host, dropping tracking parameters.
   if(/https?:\/\//i.test(value.slice(8)))return ''
+  // Only message links posted in the Pokémon Masters server.
+  const discord=value.match(/^https:\/\/discord\.com\/channels\/583120259708616715\/[1-9]\d{16,19}\/[1-9]\d{16,19}\/?$/)
+  if(discord)return value.replace(/\/$/,'')
   const nico=value.match(/^https:\/\/(?:(?:www\.|sp\.)?nicovideo\.jp\/watch\/|nico\.ms\/)((?:sm|so|nm)\d{1,12})\/?(?:[?#].*)?$/)
   const bili=value.match(/^https:\/\/(?:www\.|m\.)?bilibili\.com\/video\/(BV[A-Za-z0-9]{10}|av\d{1,14})\/?(?:[?#].*)?$/)
   if(nico||bili){
@@ -3092,8 +3144,8 @@ function shareDuo(t){
     '<p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
-    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="url" required maxlength="500" name="grid" value="'+esc(clearLink(t.Grids,'grid'))+'"></label>'+
-    '<label>Video · YouTube, X/Twitter, NicoNico, Bilibili or r/PokemonMasters '+mark+'<input type="url" required maxlength="250" name="video" value="'+esc(clearLink(t.Reference,'video'))+'"></label>'+
+    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="500" name="grid" value="'+esc(displayLink(clearLink(normalizeTeamLink(t.Grids||''),'grid')))+'"></label>'+
+    '<label>Video · YouTube, X/Twitter, NicoNico, Bilibili, r/PokemonMasters or a Pokémon Masters Discord message '+mark+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="250" name="video" value="'+esc(displayLink(clearLink(normalizeTeamLink(t.Reference||''),'video')))+'"></label>'+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
   const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
@@ -3103,11 +3155,12 @@ function shareDuo(t){
     if(!communityEndpoint||button.disabled)return
     const fields=new FormData(form)
     const credit=fields.get('credit').trim()||'Anonymous'
-    if(fields.get('grid').length>500||fields.get('video').length>250)return message.textContent='Use up to 500 characters for grids and 250 for videos.'
-    const grid=clearLink(fields.get('grid').trim(),'grid'),video=clearLink(fields.get('video').trim(),'video')
+    const gridUrl=normalizeTeamLink(fields.get('grid')),videoUrl=normalizeTeamLink(fields.get('video'))
+    if(gridUrl.length>500||videoUrl.length>250)return message.textContent='Use up to 500 characters for grids and 250 for videos.'
+    const grid=clearLink(gridUrl,'grid'),video=clearLink(videoUrl,'video')
     if(!validContributor(credit))return message.textContent='Use up to 20 characters without leading symbols.'
     if(!grid)return message.textContent='Paste an HTTPS Brybry build or PoMaTools team or grid link.'
-    if(!video)return message.textContent='Use one HTTPS video link from YouTube, NicoNico or Bilibili, or a direct X/Twitter or r/PokemonMasters post.'
+    if(!video)return message.textContent='Use one HTTPS video link from YouTube, NicoNico or Bilibili, a direct X/Twitter or r/PokemonMasters post, or a message link from the Pokémon Masters Discord server.'
     if(units.some(u=>'level' in u&&(!Number.isInteger(u.level)||u.level<1||u.level>10)))
       return message.textContent='Investment unavailable. Check your roster or update the team in Teams and save it again.'
     if(units.some(u=>u.exr&&!u.ex))return message.textContent='EX Role requires EX. Update the team in Teams and save it again.'
@@ -3134,8 +3187,17 @@ function shareDuo(t){
 const communitySheet='https://docs.google.com/spreadsheets/d/10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA'
 let communityRows=null,communityLoading=false,communityError=false
 const communityText=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-// Corrections for five reviewed imports. Leave subsequent edits and moderation intact.
+// Corrections for reviewed imports. Leave subsequent edits and moderation intact.
 function correctedClear(row){
+  if(!row[9]&&row[0]==='Moltres'&&row[8]==='147|0450'&&row[4]==='Egg Hitmonchan'&&row[7]==='https://www.youtube.com/watch?v=SzxgciF2JqE'){
+    const copy=row.slice()
+    copy[4]='Hitmonchan (Support)'
+    copy[5]='Support'
+    copy[9]='egg-hitmonchan-support'
+    copy[10]='matched'
+    copy[11]=''
+    return copy
+  }
   const id=String(row[7]).split('watch?v=')[1]
   if(row[10]!=='review'||row[16]==='Community')return row
   const clemont=id==='Gu7Ed_tJtXI&t=9409'&&row[9]==='089|0695'&&row[5]==='EX'&&row[11]==='Move level missing'
@@ -3163,6 +3225,12 @@ function parseCommunity(text){
     const units=[[k1,name1,inv1],[k2,name2,inv2]].map(([key,name,inv])=>({
       key,name,inv,level:inv.match(/^(10|[1-9])\b/)?.[1]||'',ex:/\bEX\b/.test(inv),exr:/\bEX R\b/.test(inv)
     }))
+    for(const unit of units){
+      if(!unit.key&&unit.name==='Player & Alcremie'){
+        unit.anyAlcremie=true
+        unit.key='001|0869'
+      }
+    }
     if(row[17]==='pair2')units.reverse()
     const search=communityText([name1,name2,row[13],row[14],byKey.get(k1)?.name,byKey.get(k2)?.name].join(' '))
     result.push({boss,credit,units,grid,video,search,unverified,uncertain:row[20]!=='confirmed',
@@ -3220,7 +3288,7 @@ function communityBlocker(clear,taken){
     (state.rotation.includes(clear.boss)?'':'Select '+clear.boss+' in Teams first')
 }
 function visibleClearReview(clear){
-  return clear.review.split(', ').filter(note=>note!=='Move level differs from grid').join(', ')
+  return clear.review.split(', ').filter(note=>note!=='Move level differs from grid'&&note!=='Alcremie copy unspecified').join(', ')
 }
 function planCommunity(clear){
   if(communityBlocker(clear,assignments()))return
@@ -3239,11 +3307,14 @@ function planCommunity(clear){
 function groupCommunity(rows){
   const groups=new Map()
   for(const clear of rows){
-    const keys=clear.units.map(u=>u.key).sort()
+    const keys=clear.units.map(duoUnitId).sort()
     // Missing IDs may refer to different copies. Keep those records independent.
     const id=keys.every(Boolean)?JSON.stringify([clear.boss,...keys]):clear
     if(!groups.has(id))groups.set(id,{boss:clear.boss,versions:[],selected:0})
-    groups.get(id).versions.push(clear)
+    const group=groups.get(id)
+    const flexible=clear.units.find(u=>u.anyAlcremie)
+    if(flexible)(group.flexible??=[]).push(flexible)
+    group.versions.push(clear)
   }
   for(const group of groups.values()){
     const investments=new Map()
@@ -3280,7 +3351,13 @@ function showCommunity(keep=0){
   const hidden=hiddenControls(list,'hiddenDuos','duos',()=>showCommunity(shown))
   const candidates=[]
   const include=$('#includeUnverified').checked
+  // Resolve again after roster or plan changes. Explicit copy IDs stay fixed.
+  const availableAlcremie=['001|0869','001|0869|2'].find(key=>isOwned(byKey.get(key))&&!taken.has(key))
   for(const group of communityRows||[]){
+    if(group.flexible){
+      if(!availableAlcremie)continue
+      for(const unit of group.flexible)unit.key=availableAlcremie
+    }
     if(scope==='rotation'?!rotation.includes(group.boss):scope&&scope!==group.boss)continue
     if(hidden.ids.size&&hidden.ids.has(duoId(group)))continue
     const versions=include?group.versions:group.versions.filter(v=>!v.unverified)
@@ -3594,7 +3671,7 @@ document.addEventListener('click',event=>{
 })
 function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
-  return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
+  return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,clear.video?.startsWith('https://discord.com/channels/')?'Discord':'Video')||'<small>No links listed</small>')+'</span>'
 }
 function soloNotes(clear){
   const rows=clear.lowerClear?[clear,clear.lowerClear]:[clear]
@@ -3914,7 +3991,10 @@ function teams(){
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   const matches=teamMatcher($('#search').value)
-  const results=matches?new Set(state.teams.filter(matches)):null
+  const status=state.teamStatus
+  const results=matches||status?new Set(state.teams.filter(t=>
+    (!matches||matches(t))&&(!status||(t.status===2)===(status==='completed'))
+  )):null
   const drafts=state.rotation.map(boss=>boss==='Unassigned'?null:
     (newTeams[boss]??={...newTeam(boss),members:{},status:1}))
   dashboard();recoveryControls()
@@ -3931,6 +4011,12 @@ function teams(){
     save()
     teams()
   }
+  $('#teamStatus').value=status||''
+  $('#teamStatus').onchange=e=>{
+    state.teamStatus=e.target.value
+    updateOrder()
+  }
+  $('#completedLast').disabled=Boolean(status)
   $('#teamSort').value=state.teamSort||'added'
   $('#teamSort').onchange=e=>{
     if(e.target.value==='custom'){
@@ -4205,7 +4291,8 @@ function editRun(t){
   }
   $('article form').onsubmit=e=>{
     e.preventDefault()
-    for(const k of ['Grids','Reference','note'])t[k]=$('#'+k).value
+    for(const k of linkNames)t[k]=normalizeTeamLink($('#'+k).value)
+    t.note=$('#note').value
     if(!creating)t.boss=$('#opponent').value
     focusBoss(t.boss);finish()
   }
@@ -4627,11 +4714,90 @@ setup()
 const requestedArena=new URLSearchParams(location.search).get('arena')
 const linkedArena=openGauge&&catalog.bosses.find(b=>b.name===requestedArena)
 resetSharedFilters()
-const lastView=history.state?.companionView
+// Device-local navigation only. Never include this in plan exports.
+const resumeKey='pokemas-gauntlet-planner.resume.v1'
+function readPosition(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(resumeKey))
+    if(Number.isInteger(saved?.tab)&&saved.tab!==9&&tabs[saved.tab]&&Number.isFinite(saved.y))return saved
+  }catch{}
+}
+function teamBookmark(t){
+  return JSON.stringify([t.boss,...t.keys.filter(Boolean).sort()])
+}
+function visibleBattle(){
+  const header=$('.laneTabs')
+  if(!header)return
+  const edge=header.getBoundingClientRect().bottom
+  if(edge>=innerHeight)return
+  for(const rows of document.querySelectorAll('.teamRows')){
+    const bounds=rows.getBoundingClientRect()
+    if(bounds.bottom<=edge||bounds.top>=innerHeight)continue
+    // Find the first visible battle without scanning a long streak on scroll.
+    let low=0,high=rows.children.length
+    while(low<high){
+      const mid=(low+high)>>1
+      if(rows.children[mid].getBoundingClientRect().bottom<=edge)low=mid+1
+      else high=mid
+    }
+    const card=rows.children[low],team=cardInfo.get(card)?.key
+    if(team?.keys.some(Boolean)&&card.getBoundingClientRect().top<innerHeight)
+      return {key:teamBookmark(team),top:card.getBoundingClientRect().top,expanded:card.querySelector('.teamToggle')?.getAttribute('aria-expanded')==='true'}
+  }
+}
+let resumeTimer,restoring=false
+function savePosition(){
+  clearTimeout(resumeTimer)
+  if(openGauge||restoring)return
+  const view={tab,active,shared:viewingShared,y:Math.max(0,scrollY),
+    depth:tab===0?history.state?.rosterDepth:undefined,
+    streak:tab===8?selectedStreak:undefined,
+    battle:tab===3?visibleBattle():undefined}
+  try{localStorage.setItem(resumeKey,JSON.stringify(view))}catch{}
+}
+function schedulePosition(){
+  clearTimeout(resumeTimer)
+  resumeTimer=setTimeout(savePosition,180)
+}
+function restorePosition(view,team){
+  restoring=true
+  // The community and history lists can arrive after first paint.
+  const observer=new ResizeObserver(place)
+  const events=['pointerdown','touchstart','wheel','keydown']
+  function finish(){
+    observer.disconnect()
+    restoring=false
+    for(const event of events)window.removeEventListener(event,finish,true)
+    schedulePosition()
+  }
+  function place(){
+    if(!restoring||tab!==view.tab)return
+    let y=view.y
+    if(team){
+      const card=Array.from(document.querySelectorAll('.teamRows .teamCard')).find(el=>cardInfo.get(el)?.key===team)
+      if(card)y=scrollY+card.getBoundingClientRect().top-view.battle.top
+    }
+    window.scrollTo({top:y,behavior:'instant'})
+  }
+  for(const event of events)window.addEventListener(event,finish,{capture:true,passive:true})
+  observer.observe(document.body)
+  place()
+  setTimeout(()=>{if(restoring)finish()},5000)
+}
+const savedView=!openGauge&&readPosition()
+const lastView=savedView||(!openGauge&&history.state?.companionView)
 if([0,1,2].includes(lastView?.active))active=lastView.active
 viewingShared=lastView?.shared===true
 const initialTab=Number.isInteger(lastView?.tab)&&lastView.tab!==9&&tabs[lastView.tab]?lastView.tab:(openGauge?5:3)
+const bookmarked=initialTab===3&&Number.isFinite(savedView?.battle?.top)&&state.teams.find(t=>teamBookmark(t)===savedView.battle.key)
+if(bookmarked&&savedView.battle.expanded!==(state.collapseTeams===false))teamExceptions.add(bookmarked)
+if(initialTab===8&&savedView?.streak)selectedStreak=savedView.streak
 switchTab(initialTab)
+if(savedView)history.scrollRestoration='manual'
+if(savedView)restorePosition(savedView,bookmarked)
+window.addEventListener('scroll',schedulePosition,{passive:true})
+window.addEventListener('pagehide',savePosition)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)savePosition()})
 if(initialTab===5&&linkedArena)resetGauge(linkedArena)
 
 function assert(ok,msg){if(!ok)throw Error(msg)}
