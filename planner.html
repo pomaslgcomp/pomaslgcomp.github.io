@@ -330,6 +330,10 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 .listToggle.teamToggle{width:100%;flex:none}
 .listToggle small,.mUnit small{display:block;color:var(--muted);font-weight:500}
 .savedCard,.team.duo{align-self:start}
+.team>.line>.clearArena{flex:none;text-align:center;max-width:40%;overflow-wrap:anywhere}
+.clearArena::before{content:var(--arena-labels);display:block;white-space:pre;visibility:hidden;height:0;overflow:hidden;width:max-content}
+.team>.line:has(.clearArena){flex-wrap:nowrap}
+.team>.line>.clearArena+.listToggle{min-width:0}
 .savedCard.folded,.team.folded{padding:5px 12px}
 .team.folded{gap:0}
 .duoDetails:empty{display:none}
@@ -588,7 +592,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .team .line{flex-wrap:wrap;gap:6px}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
 #communityFilters:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
-#includeUnverified,#showHiddenDuos{margin:0}
+#duoOptions{display:flex;align-items:center;gap:14px;flex-basis:100%;flex-wrap:wrap}
+#duoOptions label{min-height:34px;font-size:14px;font-weight:400}
+#duoOptions input{margin:0;width:19px;height:19px;accent-color:#257346}
+@media(max-width:700px){#duoOptions{flex-direction:column;align-items:flex-start;gap:2px}}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
 #shareDuo .linkHeading{display:flex;align-items:center;margin-top:10px}
@@ -638,7 +645,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
 <label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label>
 </div></section>
-<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="showHiddenDuos"> Show hidden clears</label><div class="unverifiedOption"><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label><button type="button" class="linkInfo" aria-label="About unverified clears" popovertarget="unverifiedHelp"><span aria-hidden="true">i</span></button><div id="unverifiedHelp" popover>Unverified — This submission is awaiting moderator approval. Its grid and video links have not been reviewed. Open at your own risk.</div></div></div><div class="pairSort" id="rosterSort" hidden></div></div>
+<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><div id="duoOptions"><label><input type="checkbox" id="showHiddenDuos"> Show unavailable clears</label><div class="unverifiedOption"><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label><button type="button" class="linkInfo" aria-label="About unverified clears" popovertarget="unverifiedHelp"><span aria-hidden="true">i</span></button><div id="unverifiedHelp" popover>Unverified — This submission is awaiting moderator approval. Its grid and video links have not been reviewed. Open at your own risk.</div></div></div></div><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
 <div id="streakName" hidden><input id="gauntletTitle" type="text" maxlength="60" aria-label="Gauntlet title" placeholder="Gauntlet title"><button id="archiveNow">Save to history</button></div>
 <div id="teamOrder" hidden>
@@ -2319,7 +2326,7 @@ function foldTeam(bind,card,t,draw,heading=t.boss,summary=t.boss,scope=""){
   bind(card,scope+savedId(t),toggle,folded=>{
     header.className=folded?'line':'run'
     header.replaceChildren(toggle)
-    if(folded)header.insertAdjacentHTML('afterbegin','<b>'+esc(summary)+'</b>')
+    if(folded)header.insertAdjacentHTML('afterbegin','<b class="'+(scope?'':'clearArena')+'">'+esc(summary)+'</b>')
     toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):esc(heading))+'</span>'
     body.replaceChildren()
     if(folded)return
@@ -2400,7 +2407,6 @@ function hiddenControls(container,field,label,refresh){
   return {
     ids,
     hide(id){ids.add(id);update()},
-    unhide(id){ids.delete(id);update()},
     mount(){hiddenList(container,label,[...ids],hiddenLabel,id=>{
       if(id===undefined)ids.clear()
       else ids.delete(id)
@@ -2612,6 +2618,8 @@ const targets=[1,2,3]
 const legacyTargets=[2,1,3]
 let active=0
 const bosses=catalog.bosses.map(b=>b.name)
+// Size arena columns in the current font, even when the longest name is filtered out.
+document.documentElement.style.setProperty('--arena-labels',bosses.map(name=>JSON.stringify(name)).join(' "\\A " '))
 // Keep draft slots free while building. Compact by target rank, not screen position.
 function compactTargets(t){
   const ordered=targets.map(rank=>t.keys[t.targets.indexOf(rank)]).filter(Boolean)
@@ -3390,7 +3398,7 @@ function showCommunity(keep=0){
       for(const unit of group.flexible)unit.key=availableAlcremie||copies[0]||'001|0869'
     }
     if(scope==='rotation'?!rotation.includes(group.boss):scope&&scope!==group.boss)continue
-    if(!showHidden&&hidden.ids.size&&hidden.ids.has(duoId(group)))continue
+    if(hidden.ids.size&&hidden.ids.has(duoId(group)))continue
     const versions=include?group.versions:group.versions.filter(v=>!v.unverified)
     const matchesQuery=v=>terms.every(term=>v.search.includes(term)||communityText(v.credit).includes(term))
     if(!versions.some(matchesQuery))continue
@@ -3435,14 +3443,16 @@ function showCommunity(keep=0){
       'No matching duos. Try another pair or change the filters.')+'</p>'
   if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Teams to add clears to your plan.</small>'
   hidden.mount()
-  const bind=foldControls(list,'duos')
+  const duoOptions=$('#duoOptions')
+  duoOptions.querySelector('.foldControl')?.remove()
+  const bind=foldControls(duoOptions,'duos')
   function more(){
     $('#moreClears')?.remove()
     for(const group of matches.slice(shown,Math.max(shown+24,keep))){
       const {boss,versions}=group
       const card=document.createElement('div')
       card.className='team duo'
-      card.innerHTML='<div class="line">'+(showArena?'<b>'+esc(boss)+'</b>':'')+'<button type="button" class="teamToggle listToggle"></button><div class="duoStatus"><button type="button" aria-expanded="false"></button><span hidden></span></div></div>'
+      card.innerHTML='<div class="line">'+(showArena?'<b class="clearArena">'+esc(boss)+'</b>':'')+'<button type="button" class="teamToggle listToggle"></button><div class="duoStatus"><button type="button" aria-expanded="false"></button><span hidden></span></div></div>'
       const badge=card.querySelector('.duoStatus button'),tip=badge.nextElementSibling
       tip.id='clearStatus'+shown
       badge.setAttribute('aria-describedby',tip.id)
@@ -3492,10 +3502,7 @@ function showCommunity(keep=0){
           displayVersion()
           details.querySelector('summary').focus({preventScroll:true})
         })
-        const hideButton=details.querySelector('.hideDuo'),id=duoId(group)
-        const isHidden=hidden.ids.has(id)
-        hideButton.textContent=isHidden?'Unhide':'Hide'
-        hideButton.onclick=()=>isHidden?hidden.unhide(id):hidden.hide(id)
+        details.querySelector('.hideDuo').onclick=()=>hidden.hide(duoId(group))
         details.querySelector('.line button:last-child').onclick=()=>planCommunity(c)
       }
       bind(card,duoId(group),toggle,displayVersion)
@@ -3705,7 +3712,7 @@ document.addEventListener('click',event=>{
 })
 function clearLinksHTML(clear){
   const link=(href,title)=>href?'<a target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+title+'</a>':''
-  return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,clear.video?.startsWith('https://discord.com/channels/')?'Discord':'Video')||'<small>No links listed</small>')+'</span>'
+  return '<span class="clearLinks">'+(link(clear.grid,'Grid')+link(clear.video,'Video')||'<small>No links listed</small>')+'</span>'
 }
 function soloNotes(clear){
   const rows=clear.lowerClear?[clear,clear.lowerClear]:[clear]
