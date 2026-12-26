@@ -547,6 +547,8 @@ dialog,textarea{background:var(--surface)}
 .hiddenList{grid-column:1/-1;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
 .hiddenList summary{cursor:pointer;font-weight:bold}
 .hiddenList .line{margin:8px 0}
+.hiddenList .line>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.hiddenList [data-unhide]{flex:none;white-space:nowrap}
 .mUnit{border:0;color:inherit;white-space:normal;min-width:0;background:var(--soft)}
 .mPair .mUnit.teamToggle{background:var(--soft);font-size:14px}
 .mRow.folded .mPair{grid-column:1/-1;flex-direction:row;padding:0 8px 0 0}
@@ -586,9 +588,15 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .team .line{flex-wrap:wrap;gap:6px}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
 #communityFilters:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
-#includeUnverified{margin:0}
+#includeUnverified,#showHiddenDuos{margin:0}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
+#shareDuo .linkHeading{display:flex;align-items:center;margin-top:10px}
+#shareDuo .linkHeading label{margin:0}
+.unverifiedOption{display:flex;align-items:center}
+:is(#shareDuo,#communityFilters) .linkInfo{display:grid;place-items:center;background:none;border:none;color:var(--link);width:34px;height:34px;padding:0}
+.linkInfo span{border:2px solid currentColor;border-radius:50%;width:18px;height:18px;font:bold 14px/14px Georgia,serif}
+#shareDuo [popover],#unverifiedHelp{position:fixed;inset:0;margin:auto;width:min(310px,85vw);height:fit-content;max-height:80dvh;overflow:auto;background:var(--surface);color:var(--text);padding:14px;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0004;font-size:14px;line-height:1.5}
 #shareDuo .requiredMark{color:var(--danger);font-weight:800}
 #shareDuo .shareSummary{background:var(--inset);padding:10px;border-radius:8px;overflow-wrap:anywhere}
 #shareDuo .shareSummary small{display:block}
@@ -630,7 +638,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
 <label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label>
 </div></section>
-<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label></div><div class="pairSort" id="rosterSort" hidden></div></div>
+<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><label><input type="checkbox" id="showHiddenDuos"> Show hidden clears</label><div class="unverifiedOption"><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label><button type="button" class="linkInfo" aria-label="About unverified clears" popovertarget="unverifiedHelp"><span aria-hidden="true">i</span></button><div id="unverifiedHelp" popover>Unverified — This submission is awaiting moderator approval. Its grid and video links have not been reviewed. Open at your own risk.</div></div></div><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
 <div id="streakName" hidden><input id="gauntletTitle" type="text" maxlength="60" aria-label="Gauntlet title" placeholder="Gauntlet title"><button id="archiveNow">Save to history</button></div>
 <div id="teamOrder" hidden>
@@ -1833,6 +1841,9 @@ function switchTab(i){
     const sort=$('#communitySort')
     sort.value=state.communitySort==='arena'?'arena':'pair'
     sort.onchange=()=>{state.communitySort=sort.value;save();render()}
+    const showHidden=$('#showHiddenDuos')
+    showHidden.checked=state.showHiddenDuos===true
+    showHidden.onchange=()=>{state.showHiddenDuos=showHidden.checked;save();render()}
     const include=$('#includeUnverified')
     include.checked=state.includeUnverified!==false
     include.onchange=()=>{state.includeUnverified=include.checked;save();render()}
@@ -2192,15 +2203,24 @@ function saveToLibrary(t,existing=false){
 }
 function loadBlocker(t,except){
   if((except??t).boss==='Unassigned')return 'Choose an arena in Teams first.'
-  if(!except&&!state.rotation.includes(t.boss))return "Outside current rotation. Use the arena dropdowns in Teams to add this battle."
+  const reasons=[],planned=[],used=[],missing=[]
+  if(!except&&!state.rotation.includes(t.boss))reasons.push('Outside current rotation. Use the arena dropdowns in Teams to add this battle.')
   const taken=assignments(except)
   for(const key of t.keys.filter(Boolean)){
     const x=byKey.get(key)
-    if(!isOwned(x))return 'Outside roster · '+(x?.name||'Unavailable pair')
-    if(taken.has(allocationId(x)))return 'Already assigned · '+x.name
-    taken.set(allocationId(x),'Planned')
+    if(!isOwned(x)){
+      missing.push(x?.name||'Unavailable pair')
+      continue
+    }
+    const id=allocationId(x)
+    if(taken.get(id)==='Used')used.push(x.name)
+    else if(taken.has(id))planned.push(x.name)
+    else taken.set(id,'Planned')
   }
-  return ''
+  if(planned.length)reasons.push('Already planned · '+planned.join(', '))
+  if(used.length)reasons.push('Already used · '+used.join(', '))
+  if(missing.length)reasons.push('Outside roster · '+missing.join(', '))
+  return reasons.join(' · ')
 }
 async function loadTeam(t,into){
   if(loadBlocker(t,into))return
@@ -2380,6 +2400,7 @@ function hiddenControls(container,field,label,refresh){
   return {
     ids,
     hide(id){ids.add(id);update()},
+    unhide(id){ids.delete(id);update()},
     mount(){hiddenList(container,label,[...ids],hiddenLabel,id=>{
       if(id===undefined)ids.clear()
       else ids.delete(id)
@@ -3139,16 +3160,24 @@ function shareDuo(t){
     return 'Target '+(i+1)+' · '+esc(x.name)+'<small>'+esc(investment)+'</small>'
   }).join('<br>')
   const mark='<span class="requiredMark" aria-hidden="true">*</span>'
+  function linkField(kind,label,value,max,help){
+    const id='share-'+kind
+    return '<div class="linkHeading"><label for="'+id+'">'+label+' '+mark+'</label>'+
+      '<button type="button" class="linkInfo" aria-label="Accepted '+kind+' links" popovertarget="'+id+'-help"><span aria-hidden="true">i</span></button>'+
+      '<div popover id="'+id+'-help"><strong>Accepted '+kind+' links</strong><br>'+help+'</div></div>'+
+      '<input id="'+id+'" type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="'+max+'" name="'+kind+'" value="'+
+      esc(displayLink(clearLink(normalizeTeamLink(value||''),kind)))+'">'
+  }
   openEditor(heading+notice+'<form id="shareDuo">'+
     '<p>'+mark+' Grid and video links are required.</p>'+
     '<p>This duo, target order, investments, credit and links will be public immediately as <strong>Unverified</strong>. Notes and roster stay private.</p>'+
     '<div class="shareSummary">'+summary+'</div>'+
     '<label>Contributor name (optional)<input maxlength="20" name="credit" placeholder="Anonymous" autocomplete="off"></label>'+
-    '<label>Grid · Brybry or PoMaTools '+mark+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="500" name="grid" value="'+esc(displayLink(clearLink(normalizeTeamLink(t.Grids||''),'grid')))+'"></label>'+
-    '<label>Video · YouTube, X/Twitter, NicoNico, Bilibili, r/PokemonMasters or a Pokémon Masters Discord message '+mark+'<input type="text" inputmode="url" autocapitalize="none" spellcheck="false" required maxlength="250" name="video" value="'+esc(displayLink(clearLink(normalizeTeamLink(t.Reference||''),'video')))+'"></label>'+
+    linkField('grid','Grid',t.Grids,500,'Use a Brybry build or a PoMaTools team or grid link.')+
+    linkField('video','Video',t.Reference,250,'Use a video on YouTube, NicoNico or Bilibili, a post on X/Twitter or r/PokemonMasters, or a message link from the Pokémon Masters Discord server.')+
     '<p role="status">'+(communityEndpoint?'':'Submissions are not open yet.')+'</p>'+
     '<button class="primary" '+(communityEndpoint?'':'disabled')+'>Submit clear</button></form>')
-  const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button')
+  const form=$('#shareDuo'),message=form.querySelector('[role=status]'),button=form.querySelector('button.primary')
   form.elements.credit.value=state.playerName||''
   form.onsubmit=async e=>{
     e.preventDefault()
@@ -3186,7 +3215,7 @@ function shareDuo(t){
 
 const communitySheet='https://docs.google.com/spreadsheets/d/10HDfhwcbbx1LRKZ9tRBmWdobGYGNvR_mhF3WzgfQMaA'
 let communityRows=null,communityLoading=false,communityError=false
-const communityText=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+const communityText=s=>s.normalize('NFD').replace(/[‘’ʼ]/g,"'").replace(/[\u0300-\u036f]/g,'').toLowerCase()
 // Corrections for reviewed imports. Leave subsequent edits and moderation intact.
 function correctedClear(row){
   if(!row[9]&&row[0]==='Moltres'&&row[8]==='147|0450'&&row[4]==='Egg Hitmonchan'&&row[7]==='https://www.youtube.com/watch?v=SzxgciF2JqE'){
@@ -3350,16 +3379,18 @@ function showCommunity(keep=0){
   let shown=0
   const hidden=hiddenControls(list,'hiddenDuos','duos',()=>showCommunity(shown))
   const candidates=[]
+  const showHidden=$('#showHiddenDuos').checked
   const include=$('#includeUnverified').checked
   // Resolve again after roster or plan changes. Explicit copy IDs stay fixed.
-  const availableAlcremie=['001|0869','001|0869|2'].find(key=>isOwned(byKey.get(key))&&!taken.has(key))
+  const copies=['001|0869','001|0869|2'].filter(key=>isOwned(byKey.get(key)))
+  const availableAlcremie=copies.find(key=>!taken.has(key))
   for(const group of communityRows||[]){
     if(group.flexible){
-      if(!availableAlcremie)continue
-      for(const unit of group.flexible)unit.key=availableAlcremie
+      if(!availableAlcremie&&!showHidden)continue
+      for(const unit of group.flexible)unit.key=availableAlcremie||copies[0]||'001|0869'
     }
     if(scope==='rotation'?!rotation.includes(group.boss):scope&&scope!==group.boss)continue
-    if(hidden.ids.size&&hidden.ids.has(duoId(group)))continue
+    if(!showHidden&&hidden.ids.size&&hidden.ids.has(duoId(group)))continue
     const versions=include?group.versions:group.versions.filter(v=>!v.unverified)
     const matchesQuery=v=>terms.every(term=>v.search.includes(term)||communityText(v.credit).includes(term))
     if(!versions.some(matchesQuery))continue
@@ -3368,7 +3399,7 @@ function showCommunity(keep=0){
     group.selected=group.versions.indexOf(versions[index])
     candidates.push(include?group:{boss:group.boss,versions,selected:index})
   }
-  const matches=candidates.filter(c=>!communityPairBlocker(c.versions[0],taken))
+  const matches=showHidden?candidates:candidates.filter(c=>!communityPairBlocker(c.versions[0],taken))
   const multiple=!scope||scope==='rotation'
   $('#communitySortLabel').hidden=!multiple
   if(multiple){
@@ -3433,7 +3464,7 @@ function showCommunity(keep=0){
         badge.setAttribute('aria-label',unverified?'Unverified':'Verified')
         badge.innerHTML='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+
           (unverified?'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v6m0 4h0"/>':'<path d="M4 12l5 5L20 6"/>')+'</svg>'
-        tip.textContent=unverified?'Unverified — This submission is awaiting moderator approval. Its grid and video links have not been reviewed. Open at your own risk.':
+        tip.textContent=unverified?$('#unverifiedHelp').textContent:
           'Verified — A moderator has reviewed and approved this clear for the database.'
         const folded=card.classList.contains('folded')
         const names=c.units.map(u=>esc(byKey.get(u.key)?.name||u.name))
@@ -3461,7 +3492,10 @@ function showCommunity(keep=0){
           displayVersion()
           details.querySelector('summary').focus({preventScroll:true})
         })
-        details.querySelector('.hideDuo').onclick=()=>hidden.hide(duoId(group))
+        const hideButton=details.querySelector('.hideDuo'),id=duoId(group)
+        const isHidden=hidden.ids.has(id)
+        hideButton.textContent=isHidden?'Unhide':'Hide'
+        hideButton.onclick=()=>isHidden?hidden.unhide(id):hidden.hide(id)
         details.querySelector('.line button:last-child').onclick=()=>planCommunity(c)
       }
       bind(card,duoId(group),toggle,displayVersion)
