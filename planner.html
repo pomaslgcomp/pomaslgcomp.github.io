@@ -163,6 +163,10 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .badge{position:absolute;border-radius:6px;padding:1px 4px;font-size:11px;font-weight:750}
 .badge{top:3px;left:4px;background:var(--surface)}
 .vacant{border:1px dashed #adc5b8;color:var(--muted)}.vacant span{font-size:22px}
+#savedBuilder{max-width:500px;margin:auto}
+#savedBuilder .newTeam{border-radius:10px}
+#savedBuilder .newTeam>.links{grid-template-columns:repeat(2,minmax(0,100px));justify-content:space-evenly}
+#savedArena{width:100%;margin:4px 0 10px;font-size:16px}
 .newTeam{margin-bottom:14px;border-color:var(--link)}
 :is(.teamCard,.savedCard) .slots,.teamCard>.links{display:grid;grid-template-columns:repeat(3,minmax(0,80px));justify-content:space-evenly;gap:6px;max-width:408px;margin-inline:auto}
 :is(.teamCard,.savedCard) .slots{grid-auto-rows:110px}
@@ -785,6 +789,8 @@ const all=[...catalog.pairs,...catalog.eggs]
 const byKey=new Map(all.map(x=>[x.key,x]))
 const storageKey='pokemas-gauntlet-planner.v1'
 // New-team slots live only in this page. Add team moves the entry into state.teams.
+let savedDraft=null
+const foldedDrafts=new Set()
 let newTeams={}
 let state={roster:null,teams:[]},tab=0
 try {
@@ -1163,7 +1169,7 @@ $('#forget').onclick=async()=>{
     listOverrides.clear()
     rememberStreak(null)
     localStorage.removeItem(sharedKey);sharedRows=[];resetSharedFilters();viewingShared=false
-    newTeams={};state={roster:null,teams:[]};active=0;notify('');save();switchTab(0)
+    savedDraft=null;newTeams={};state={roster:null,teams:[]};active=0;notify('');save();switchTab(0)
   }
 }
 const eggGroups=new Map()
@@ -1948,6 +1954,7 @@ function searchText(x){
 }
 let rosterObserver
 function render(){
+  $('#savedBuilder')?.remove()
   rosterObserver?.disconnect()
   $('#rosterMore')?.remove()
   rosterObserver=null
@@ -2206,9 +2213,10 @@ function attachQuickLinks(el,edit){
     }
   })
 }
-function saveToLibrary(t,existing=false){
+function saveToLibrary(t,existing=false,direct=false){
   if(!t.keys.some(Boolean))return
   const title=existing?t.title:t.boss+' · '+t.keys.filter(Boolean).map(k=>byKey.get(k)?.data?.trainerName||byKey.get(k)?.species||'Pair').join(' / ')
+  if(direct)return commit(structuredClone(t))
   openEditor('<h2>'+(existing?'Edit saved team':'Save team')+'</h2><p>'+esc(savedSummary(t))+'</p>'+
     '<form>'+
     linkFields(t,'saved')+
@@ -2218,17 +2226,22 @@ function saveToLibrary(t,existing=false){
   $('article form').onsubmit=async e=>{
     e.preventDefault()
     const copy=structuredClone(t)
+    copy.note=$('#savedNote').value
+    for(const k of ['Grids','Reference'])copy[k]=normalizeTeamLink($('#saved'+k).value)
+    await commit(copy)
+  }
+  async function commit(copy){
     delete copy.customRank
     copy.title=existing?title:title.slice(0,120)
     copy.status=1
-    copy.note=$('#savedNote').value
-    for(const k of ['Grids','Reference'])copy[k]=normalizeTeamLink($('#saved'+k).value)
+    compactTargets(copy)
     const index=state.library.findIndex(row=>teamIdentity(row)===teamIdentity(copy))
     if(!existing&&index>=0&&!await ask('This team is already saved for '+copy.boss+'. Replace “'+state.library[index].title+'” including its links and notes?','Replace'))return
     if((existing||index>=0)&&!checkpoint('saved team replacement'))return
     if(existing)state.library[state.library.indexOf(t)]=copy
     else if(index>=0)state.library[index]=copy
     else state.library.push(copy)
+    if(direct)savedDraft={...newTeam(copy.boss),members:{},status:1}
     modal.close()
     save();render()
   }
@@ -2638,6 +2651,12 @@ function savedTeams(){
       })
     }
   }
+  savedDraft??={...newTeam(bosses.includes(state.rotation[active])?state.rotation[active]:state.rotation.find(b=>bosses.includes(b))||bosses[0]),members:{},status:1}
+  applyTargetOrder(savedDraft)
+  const builder=document.createElement('div')
+  builder.id='savedBuilder'
+  $('#tools').before(builder)
+  syncCards(builder,[{key:savedDraft,html:battle(savedDraft)}],(el,t)=>bindTeam(el,t,true))
   const refresh=()=>displaySaved($('#list'),$('#search'))
   if(!$('#libraryFilters')){
     $('#tools').insertAdjacentHTML('beforeend','<select id="libraryFilters" aria-label="Filter saved teams by arena"></select>')
@@ -2798,7 +2817,8 @@ function battle(t,i){
   const creating=i===undefined
   const populated=t.keys.some(Boolean)
   const collapsible=!creating&&populated
-  const compact=collapsible&&((state.collapseTeams===false)===teamExceptions.has(t))
+  const library=t===savedDraft
+  const compact=creating?foldedDrafts.has(library?'library':t.boss):collapsible&&((state.collapseTeams===false)===teamExceptions.has(t))
   const kind=creating?'newTeam':'battle'
   const attrs=creating?'aria-label="New team for '+esc(t.boss)+'"':'data-row="'+i+'"'
   const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
@@ -2809,17 +2829,18 @@ function battle(t,i){
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
     disclosureArrow+
     '<span>'+(compact?compactTeam(t):statusLabel(t))+'</span></button>':
-    '<strong>'+(creating?'New team':'Draft')+'</strong>'
+    creating?'<button class="teamToggle" aria-expanded="'+!compact+'">'+disclosureArrow+'<span>'+(library?'New saved team':'New team')+'</span></button>':'<strong>Draft</strong>'
   if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
   return start+'<div class="run">'+drag+heading+
     (creating?'':'<button class="saveTeam" '+(populated?'':'disabled')+'>Save team</button>')+
     '<button class="teamNotes'+(t.note?.trim()?'':' emptyNote')+'" aria-haspopup="dialog" aria-label="'+(t.note?.trim()?'View team notes':'Add team notes')+'">'+notepadIcon+'</button>'+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit battle '+names)+'">'+
     editIcon+'</button></div>'+
+    (library?'<select id="savedArena" aria-label="Saved team arena">'+options([...bosses].sort(),t.boss)+'</select>':'')+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     '<div class="links"><div class="battleTools">'+quickLinks(t)+'</div>'+
-    (creating?'<button class="loadSaved">Load saved</button>':used)+'</div>'+
-    (creating?'<button class="saveTeam" '+(populated?'':'disabled')+'><span aria-hidden="true">＋</span> Add team</button>':'')+'</section>'
+    (library?'':creating?'<button class="loadSaved">Load saved</button>':used)+'</div>'+
+    (creating?'<button class="saveTeam" '+(populated?'':'disabled')+'><span aria-hidden="true">＋</span> '+(library?'Save team':'Add team')+'</button>':'')+'</section>'
 }
 function validOrder(order){
   return Array.isArray(order)&&order.length===3&&targets.every(n=>order.includes(n))
@@ -4119,7 +4140,7 @@ function startSwap(card,t,source){
   },{signal:events.signal})
   document.addEventListener('click',e=>{
     const button=e.target.closest('button')
-    if(tab!==3||t.keys[from]!==key||(!state.teams.includes(t)&&!Object.values(newTeams).includes(t)))return cancel()
+    if(t!==savedDraft&&(tab!==3||t.keys[from]!==key||(!state.teams.includes(t)&&!Object.values(newTeams).includes(t))))return cancel()
     if(button?.matches(".laneTabs button,.teamToggle[aria-expanded=false]"))return
     const target=button?.closest('.teamCard')
     const other=cardInfo.get(target)?.key
@@ -4131,7 +4152,7 @@ function startSwap(card,t,source){
     if(other===t&&(from===dest||!t.keys[dest])){source.focus();return}
     const error=exchangePairs(t,from,other,dest)
     if(error){notify(error);return}
-    teams()
+    render()
     save()
     const updated=[...document.querySelectorAll('.teamCard')].find(el=>cardInfo.get(el)?.key===other)
     updated?.querySelectorAll('.slot')[other.keys.indexOf(key)]?.focus({preventScroll:true})
@@ -4250,13 +4271,24 @@ function teams(){
     syncCards(container,items,(card,t)=>bindTeam(card,t,t===draft),
       results&&draft?'<p>No matching teams.</p>':'')
   })
-  function bindTeam(el,t,creating){
+}
+function bindTeam(el,t,creating){
+    const library=t===savedDraft
+    const arena=el.querySelector('#savedArena')
+    if(arena)arena.onchange=()=>{t.boss=arena.value;el.setAttribute('aria-label','New team for '+t.boss)}
     const handle=el.querySelector('.dragTeam')
     if(handle)bindDrag(handle,el)
     if(swapping?.t===t)el.querySelector('.swapPair[data-slot="'+swapping.from+'"]')?.setAttribute('aria-pressed','true')
     if(!creating)el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
     const toggle=el.querySelector('.teamToggle')
     if(toggle)toggle.onclick=()=>{
+      if(creating){
+        const key=library?'library':t.boss
+        if(!foldedDrafts.delete(key))foldedDrafts.add(key)
+        render()
+        ;[...document.querySelectorAll('.newTeam')].find(card=>cardInfo.get(card)?.key===t)?.querySelector('.teamToggle')?.focus({preventScroll:true})
+        return
+      }
       if(!teamExceptions.delete(t))teamExceptions.add(t)
       teams()
       document.querySelector('.battle[data-row="'+state.teams.indexOf(t)+'"] .teamToggle')?.focus({preventScroll:true})
@@ -4265,6 +4297,7 @@ function teams(){
     el.querySelectorAll('.swapPair').forEach(btn=>btn.onclick=()=>startSwap(el,t,btn))
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelector('.saveTeam').onclick=()=>{
+      if(library)return saveToLibrary(t,false,true)
       if(!creating)return saveToLibrary(t)
       const reason=loadBlocker(t,t)
       if(reason)return notify(reason)
@@ -4275,7 +4308,7 @@ function teams(){
       focusBoss(t.boss)
       save();teams()
     }
-    if(creating)el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
+    if(creating&&!library)el.querySelector('.loadSaved').onclick=()=>chooseSaved(t)
     const notes=el.querySelector('.teamNotes')
     if(notes)notes.onclick=()=>{
       if(t.note?.trim())return openEditor('<p class="note">'+esc(t.note)+'</p>')
@@ -4285,14 +4318,13 @@ function teams(){
     attachQuickLinks(el,()=>editRun(t))
     el.querySelector('.edit').onclick=()=>editRun(t)
     el.querySelectorAll('.slot').forEach((btn,j)=>btn.onclick=()=>isOwned(byKey.get(t.keys[j]))?editMember(t,j):picker(t,j))
-  }
 }
 function openEditor(html){
   $('article').innerHTML=html
   if(!modal.open)modal.showModal()
   modal.scrollTop=0
 }
-function finish(){save();modal.close();teams()}
+function finish(){save();modal.close();render()}
 function picker(t,j){
   if(t.boss==='Unassigned')return notify('Assign an arena in Edit battle first.')
   openEditor('<h2>'+esc(t.boss)+' · Target '+t.targets[j]+'</h2><div class="pickerBody"><input type="search" maxlength="50" id="find" placeholder="Search trainers or Pokemon" aria-label="Find a pair"><div class="pairFilters"><select id="pickRole" aria-label="Role"></select><select id="pickType" aria-label="Type"></select><select id="pickUsage" aria-label="Pair usage">'+usageOptions+'</select></div><select id="pickSource" aria-label="Pair source"><option value="">All available pairs</option><option value="egg">Eggmons</option><option value="trainer">Sync pairs</option></select><div class="pairSort" id="pickSort"></div><div id="choices"></div></div>')
@@ -4302,7 +4334,8 @@ function picker(t,j){
   }
   // A replacement releases only this slot's family, never another slot's allocation.
   const current=byKey.get(t.keys[j])
-  const taken=assignments(t)
+  const allocations=assignments(t)
+  const taken=t===savedDraft?new Map():allocations
   const teamStatus=t.status===2?'Used':'Planned'
   t.keys.forEach((key,index)=>{
     if(index===j&&current?.species)return
@@ -4328,7 +4361,7 @@ function picker(t,j){
     const role=$('#pickRole').value,type=$('#pickType').value
     const usage=$('#pickUsage').value
     const source=$('#pickSource').value
-    const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&matchesUsage(statusFor(x),usage)&&matchesFilters(x,role,type)&&
+    const matches=available.filter(x=>(!source||Boolean(x.species)===(source==='egg'))&&matchesUsage(t===savedDraft?allocations.get(allocationId(x)):statusFor(x),usage)&&matchesFilters(x,role,type)&&
       terms.every(s=>searchText(x).includes(s)))
     matches.sort(pickOrder)
     function choice(x){
@@ -4424,7 +4457,7 @@ function editMember(t,j){
   }
 }
 function editRun(t){
-  const creating=newTeams[t.boss]===t
+  const creating=t===savedDraft||newTeams[t.boss]===t
   openEditor('<h2>'+(creating?'Edit new team':'Edit battle')+'</h2><form>'+
     (creating?'':'<label>Opponent<select id="opponent">'+options([...new Set(state.rotation)].filter(b=>b!=='Unassigned'||b===t.boss),t.boss)+'</select></label>')+
     linkFields(t)+
@@ -4434,7 +4467,8 @@ function editRun(t){
   $('#delete').onclick=async()=>{
     if(creating){
       if(!await ask('Clear the new team for '+t.boss+'?','Clear'))return
-      delete newTeams[t.boss]
+      if(t===savedDraft)savedDraft={...newTeam(t.boss),members:{},status:1}
+      else delete newTeams[t.boss]
     }else{
       if(!await ask('Delete this team from the plan for '+t.boss+'? Saved teams will stay unchanged.','Delete')||!checkpoint('team deletion','undo'))return
       state.teams.splice(state.teams.indexOf(t),1)
@@ -4446,7 +4480,8 @@ function editRun(t){
     for(const k of linkNames)t[k]=normalizeTeamLink($('#'+k).value)
     t.note=$('#note').value
     if(!creating)t.boss=$('#opponent').value
-    focusBoss(t.boss);finish()
+    if(t!==savedDraft)focusBoss(t.boss)
+    finish()
   }
 }
 // Human-readable columns stay usable in spreadsheets. Each row also carries
@@ -4854,6 +4889,7 @@ async function restore(event){
     catch{notify('Not enough browser storage to restore. Current data was kept.');return}
     state=next
     listOverrides.clear()
+    savedDraft=null
     newTeams=drafts // Legacy CSV drafts are temporary too.
     active=0
     localStorage.removeItem(recoveryKey('undo'))
