@@ -272,6 +272,16 @@ article>.face{width:64px;height:64px}
 .dropPair:hover::before{background:#991c2c}
 .run strong{flex:1;font-size:13px}
 button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:6px;flex:1;min-height:44px;padding:6px 0;border:none;background:transparent;color:inherit;font-size:13px;text-align:left;line-height:1.35;overflow-wrap:anywhere}
+.teamToggle>span{min-width:0}
+.pairLine{display:grid;grid-template-columns:16px minmax(0,1fr);gap:5px;align-items:start}
+.pairLine+.pairLine{margin-top:3px}
+.targetRank{display:grid;place-items:center;color:var(--muted);font-size:11px;line-height:1;width:16px;height:16px;margin-top:1px;border:1px solid currentColor;border-radius:50%}
+.targetRank.unknown{border:none;font-size:16px}
+.hiddenList .team.duo{margin:8px -7px 0;padding:5px 6px}
+.hiddenList .duo>.line{margin:0}
+.hiddenList .duo [data-unhide]{padding-inline:7px;font-size:13px}
+.hiddenList .duo .clearArena{max-width:32%}
+.hiddenList .duo .clearArena::before{max-width:100%}
 .teamToggle svg{width:16px;height:16px;flex:none}
 .teamToggle[aria-expanded=true] svg{transform:rotate(90deg)}
 .compactRow{display:flex;align-items:center;gap:6px}
@@ -548,8 +558,10 @@ dialog,textarea{background:var(--surface)}
 .dragging{opacity:.45}
 .battle{position:relative}
 .dropLine{position:absolute;left:0;right:0;pointer-events:none;height:4px;background:var(--link);border-radius:3px;z-index:1}
-.hiddenList{grid-column:1/-1;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
+.hiddenList{position:relative;grid-column:1/-1;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:12px}
 .hiddenList summary{cursor:pointer;font-weight:bold}
+.hiddenList[open]:has(.unhideAll) summary{padding:10px 7em 10px 0;min-height:44px}
+.hiddenList .unhideAll{position:absolute;right:10px;top:10px;white-space:nowrap}
 .hiddenList .line{margin:8px 0}
 .hiddenList .line>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .hiddenList [data-unhide]{flex:none;white-space:nowrap}
@@ -564,7 +576,8 @@ dialog,textarea{background:var(--surface)}
 .mPair{display:flex;align-items:center;min-width:0;background:var(--soft);padding-right:8px}
 .mPair .mUnit{flex:1;gap:6px;padding:8px;align-self:stretch}
 .mPair b{overflow-wrap:anywhere;min-width:0}
-.mPair .skipSolo{padding:9px;font-size:13px}
+.hiddenList[data-section=solos] .matrix{margin:8px -7px 0}
+.mPair .skipSolo,.mPair [data-unhide]{padding:9px;font-size:13px}
 @media(max-width:900px){.mPair{grid-column:1/-1}}
 @media(min-width:901px){.mPair{grid-row:span 6;flex-direction:column;padding:0 0 8px}}
 
@@ -593,7 +606,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
 #communityFilters:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
 #duoOptions{display:flex;align-items:center;gap:14px;flex-basis:100%;flex-wrap:wrap}
-#duoOptions label{min-height:34px;font-size:14px;font-weight:400}
+#duoOptions label{min-height:34px;font-size:14px}
 #duoOptions input{margin:0;width:19px;height:19px;accent-color:#257346}
 @media(max-width:700px){#duoOptions{flex-direction:column;align-items:flex-start;gap:2px}}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
@@ -608,12 +621,24 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 #shareDuo .shareSummary{background:var(--inset);padding:10px;border-radius:8px;overflow-wrap:anywhere}
 #shareDuo .shareSummary small{display:block}
 #shareDuo [role=status]{color:var(--link);font-weight:600}
+.team.duo{padding:5px 12px}
+/* Keep the collapsed names in layout so wrapped lines set the same header height in both states. */
+.duo>.line>.clearArena+.listToggle>.duoHeading{display:grid;flex:1;align-items:center}
+.duoHeading>*{grid-area:1/1;min-width:0}
+.duo:not(.folded) .duoNames{visibility:hidden}
+.duo>.line:has(.clearArena)>.hideDuo{width:56px;flex:none}
+.duoStatus button{margin-inline:auto}
+.duo>.line>.hideDuo{flex:none;padding-inline:9px}
 .duo>.line small{flex:1;overflow-wrap:anywhere}
-.duoStatus{position:relative;margin-left:auto}
+.duoDetails>.line{position:relative;display:grid;grid-template-columns:auto auto auto minmax(0,max-content);justify-content:space-between}
+.duoDetails>.line>.clearLinks{display:contents}
+/* Space the visible 24px icon evenly while retaining the 36px tap target. */
+.duoDetails>.line>.duoStatus{margin-inline:-6px}
+.duoDetails>.line>button{justify-self:end;padding-inline:8px}
 .duoStatus button{display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border:0;background:transparent;color:#128342}
 [data-theme="dark"] .duoStatus button{color:#71df95}
 .duoStatus button[aria-label="Unverified"]{color:var(--danger)}
-.duoStatus span{position:absolute;right:0;top:100%;z-index:5;width:min(235px,68vw);background:var(--surface);color:var(--text);padding:10px;border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 15px #0003;font-size:14px;line-height:1.4}
+.duoStatus span{position:absolute;left:50%;transform:translateX(-50%);bottom:100%;z-index:5;width:min(235px,68vw);background:var(--surface);color:var(--text);padding:10px;border:1px solid var(--line);border-radius:9px;box-shadow:0 4px 15px #0003;font-size:14px;line-height:1.4}
 </style>
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
@@ -625,7 +650,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <main class="frame">
 <section id="hero">
 
-<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.11</span></h1>
+<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.12</span></h1>
 </div></section>
 <button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
@@ -645,7 +670,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
 <label class="markUsed"><input type="checkbox" id="sharedDone">Completed only</label>
 </div></section>
-<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><div id="duoOptions"><label><input type="checkbox" id="showHiddenDuos"> Show unavailable clears</label><div class="unverifiedOption"><label><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label><button type="button" class="linkInfo" aria-label="About unverified clears" popovertarget="unverifiedHelp"><span aria-hidden="true">i</span></button><div id="unverifiedHelp" popover>Unverified — This submission is awaiting moderator approval. Its grid and video links have not been reviewed. Open at your own risk.</div></div></div></div><div class="pairSort" id="rosterSort" hidden></div></div>
+<div id="tools"><select id="arenaView" aria-label="Show arenas" hidden></select><input id="search" type="search" maxlength="50" aria-label="Search"><select id="role" aria-label="Role"></select><select id="pairType" aria-label="Type"></select><select id="usage" aria-label="Pair usage"></select><div id="communityFilters" hidden><select id="communityArena" aria-label="Community arena"></select><label id="communitySortLabel">Sort by <select id="communitySort"><option value="pair">Sync pair</option><option value="arena">Arena name</option></select></label><div id="duoOptions"><label class="markUsed"><input type="checkbox" id="showHiddenDuos"> Show unavailable clears</label><div class="unverifiedOption"><label class="markUsed"><input type="checkbox" id="includeUnverified" checked> Include unverified clears</label><button type="button" class="linkInfo" aria-label="About unverified clears" popovertarget="unverifiedHelp"><span aria-hidden="true">i</span></button><div id="unverifiedHelp" popover>Unverified — This submission is awaiting moderator approval. Its grid and video links have not been reviewed. Open at your own risk.</div></div></div></div><div class="pairSort" id="rosterSort" hidden></div></div>
 <div id="heading"></div><section id="runStats" hidden aria-label="Run statistics and recovery"></section>
 <div id="streakName" hidden><input id="gauntletTitle" type="text" maxlength="60" aria-label="Gauntlet title" placeholder="Gauntlet title"><button id="archiveNow">Save to history</button></div>
 <div id="teamOrder" hidden>
@@ -660,7 +685,7 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <div id="list"></div>
 <footer>
 <template id="creditText">
-<h2>Credits and info</h2>
+<h2>Credits and Info</h2>
 <p>Legendary Gauntlet Companion would not be possible without the work of the Pokémon Masters EX community.</p>
 <h3>Sync Pairs Tracker</h3>
 <p>Created by <a href="https://www.reddit.com/user/Xtraterrestre/" target="_blank" rel="noopener noreferrer">u/Xtraterrestre</a>.</p>
@@ -670,10 +695,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <p>Originally created by <a href="https://www.youtube.com/channel/UCrpZzTO6xJu7HvISHI5bKrw" target="_blank" rel="noopener noreferrer">Maelmc</a> and currently maintained by <a href="https://www.youtube.com/channel/UCQqButNtyZQ1Daplyw7ODZw" target="_blank" rel="noopener noreferrer">Naomi</a>.</p>
 <p>Thank you to everyone who has contributed solo runs, strategies and recordings to the document.</p>
 <p><a href="https://tinyurl.com/LArenaInfoAndSolo" target="_blank" rel="noopener noreferrer">Legendary Arena Solo Document</a></p>
-<h3>Legendary Arena data</h3>
+<h3>Legendary Arena Data</h3>
 <p>Special thanks to <a href="https://www.youtube.com/@pomatools" target="_blank" rel="noopener noreferrer">StDk</a> for their work on Legendary Arena research, battle mechanics and <a href="https://ng-pomatools.web.app/" target="_blank" rel="noopener noreferrer">PoMaTools</a>.</p>
 <p><a href="https://docs.google.com/spreadsheets/d/1uAh0-oq4tDfF74wmoPmutiLc8KGiDc-KPqW042QGZXY/edit" target="_blank" rel="noopener noreferrer">Legendary Arena Stats &amp; Patterns</a></p>
-<h3>Additional acknowledgements</h3>
+<h3>Additional Acknowledgements</h3>
 <ul>
 <li><a href="https://www.reddit.com/user/Sages" target="_blank" rel="noopener noreferrer">u/Sages</a> for contributions to sync pair assets.</li>
 <li>The Pokémon Masters EX community for sharing knowledge, strategies and resources.</li>
@@ -889,7 +914,7 @@ function dashboard(){
     save()
   }
   details.innerHTML=
-    '<h3 class="arenaHeading">Cleared / total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
+    '<h3 class="arenaHeading">Cleared / Total</h3><div class="clearCounts">'+counts.join(' ')+'</div>'+
     '<table class="assignmentCounts" aria-label="Team assignments"><thead><tr><th></th><th scope="col">Available</th><th scope="col">Assigned</th></tr></thead><tbody>'+
     assignmentRow('Sync pairs',catalog.pairs)+assignmentRow('Eggmons',catalog.eggs)+'</tbody></table>'+
     (state.roster?'':'<small>Sync pairs at base investment</small>')+
@@ -917,7 +942,7 @@ function recoveryControls(){
   let panel=$('#runDetails')
   if(tab===4){
     if(!$('#savedRecovery')){
-      $('#runStats').innerHTML='<details id="savedRecovery"><summary>Export and recovery</summary><div></div></details>'
+      $('#runStats').innerHTML='<details id="savedRecovery"><summary>Export and Recovery</summary><div></div></details>'
     }
     panel=$('#savedRecovery > div')
     panel.replaceChildren()
@@ -2011,8 +2036,8 @@ function stats(obj){
 function details(x){
   let html='<h2>'+esc(x.species||x.name)+'</h2>'
   if(x.bars){
-    html+='<h3>Sync move</h3>'+tag(x.sync_move.type+' · '+x.sync_move.category+' · '+x.sync_move.power+' BP')
-    html+='<h3>Condition mitigation</h3>'+stats(x.condition_mitigation)+'<h3>Stat mitigation</h3>'+stats(x.stat_mitigation)
+    html+='<h3>Sync Move</h3>'+tag(x.sync_move.type+' · '+x.sync_move.category+' · '+x.sync_move.power+' BP')
+    html+='<h3>Condition Mitigation</h3>'+stats(x.condition_mitigation)+'<h3>Stat Mitigation</h3>'+stats(x.stat_mitigation)
     for(const r of x.special_rules)html+='<p>'+esc(r.filter(Boolean).join('  '))+'</p>'
     for(const s of x.sides)html+='<details><summary>'+esc(s.name)+' · Weak to '+esc(s.weakness)+'</summary>'+stats(s.stats)+'<p>'+stats(s.condition_mitigation)+'</p>'+stats(s.stat_mitigation)+'</details>'
     for(const b of x.bars){
@@ -2312,6 +2337,20 @@ function foldControls(container,section){
     update()
   }
 }
+function compactPairs(units,uncertain=false){
+  if(units.length<2)return esc(units[0]?.name||'')
+  const unknown=uncertain||units.some((_,i)=>!units.some(u=>u.rank===i+1))
+  // Vertical summaries always follow target order, independent of portrait positions.
+  const ordered=unknown?units:units.slice().sort((a,b)=>a.rank-b.rank)
+  return ordered.map(({name,rank})=>'<span class="pairLine">'+
+    (unknown?'<span class="targetRank unknown" aria-hidden="true">•</span>':
+      '<span class="targetRank" aria-label="Target '+rank+'">'+rank+'</span>')+
+    '<span>'+esc(name)+'</span></span>').join('')
+}
+function compactTeam(t){
+  return compactPairs(t.keys.flatMap((key,i)=>key?[{name:byKey.get(key)?.name||'Unavailable pair',rank:t.targets?.[i]}]:[]),
+    t.note?.split(' · ').includes('Target order uncertain'))
+}
 function foldTeam(bind,card,t,draw,heading=t.boss,summary=t.boss,scope=""){
   const toggle=document.createElement('button')
   toggle.className='teamToggle listToggle'
@@ -2322,12 +2361,11 @@ function foldTeam(bind,card,t,draw,heading=t.boss,summary=t.boss,scope=""){
   header.append(toggle)
   body.className='savedBody'
   card.append(header,body)
-  const names=t.keys.filter(Boolean).map(key=>esc(byKey.get(key)?.name||'Unavailable pair'))
   bind(card,scope+savedId(t),toggle,folded=>{
     header.className=folded?'line':'run'
     header.replaceChildren(toggle)
     if(folded)header.insertAdjacentHTML('afterbegin','<b class="'+(scope?'':'clearArena')+'">'+esc(summary)+'</b>')
-    toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):esc(heading))+'</span>'
+    toggle.innerHTML=disclosureArrow+'<span>'+(folded?compactTeam(t):esc(heading))+'</span>'
     body.replaceChildren()
     if(folded)return
     draw(body)
@@ -2377,18 +2415,20 @@ function hiddenLabel(id){
   const [arena,keys]=JSON.parse(id)
   return arena+' · '+keys.map(k=>byKey.get(k)?.name||k).join(' + ')
 }
-function hiddenList(container,label,ids,describe,restore,open){
+function hiddenList(container,label,ids,describe,restore,open,renderRows){
   const panel=document.createElement('details')
   panel.className='hiddenList'
   panel.dataset.section=label
   panel.innerHTML='<summary>Hidden '+label+' ('+ids.length+')</summary><div></div>'
   const body=panel.lastElementChild
   function populate(){
-    if(!panel.open){body.replaceChildren();return}
+    if(!panel.open){if(!renderRows)body.replaceChildren();return}
+    if(body.childElementCount)return
     if(!ids.length){body.textContent='No hidden '+label+'.';return}
-    body.innerHTML=ids.map((id,i)=>'<div class="line"><span>'+esc(describe(id))+
-      '</span><button data-unhide="'+i+'">Unhide</button></div>').join('')+
-      '<button class="unhideAll">Unhide all</button>'
+    body.innerHTML='<button class="unhideAll">Unhide all</button>'
+    if(renderRows)renderRows(body,ids)
+    else body.innerHTML+=ids.map((id,i)=>'<div class="line"><span>'+esc(describe(id))+
+        '</span><button data-unhide="'+i+'">Unhide</button></div>').join('')
     body.querySelectorAll('[data-unhide]').forEach(b=>b.onclick=()=>restore(ids[b.dataset.unhide]))
     body.querySelector('.unhideAll').onclick=()=>restore()
   }
@@ -2407,11 +2447,11 @@ function hiddenControls(container,field,label,refresh){
   return {
     ids,
     hide(id){ids.add(id);update()},
-    mount(){hiddenList(container,label,[...ids],hiddenLabel,id=>{
+    mount(renderRows){hiddenList(container,label,[...ids],hiddenLabel,id=>{
       if(id===undefined)ids.clear()
       else ids.delete(id)
       update()
-    },open)}
+    },open,renderRows)}
   }
 }
 function displaySaved(container,search,into){
@@ -2576,7 +2616,7 @@ function savedTeams(){
     const sections=Array.from(groups,([boss,buttons])=>
       '<section class="sourceArena"><h3>'+esc(boss)+'</h3>'+buttons.join('')+'</section>')
     const select='<select id="sourceFilter" aria-label="Filter plan by arena"><option value="">All arenas</option>'+options([...groups.keys()])+'</select>'
-    openEditor('<h2>Save from plan</h2><div class="pickerBody">'+(sections.length?select+sections.join(''):'<p>Add pairs to a team first.</p>')+'</div>')
+    openEditor('<h2>Save from Plan</h2><div class="pickerBody">'+(sections.length?select+sections.join(''):'<p>Add pairs to a team first.</p>')+'</div>')
     if(sections.length)$('#sourceFilter').onchange=e=>{
       for(const section of document.querySelectorAll('.sourceArena'))
         section.hidden=!!e.target.value&&section.querySelector('h3').textContent!==e.target.value
@@ -2587,7 +2627,7 @@ function savedTeams(){
         const t=rows[card.dataset.index]
         const toggle=document.createElement('button')
         toggle.className='teamToggle listToggle'
-        toggle.innerHTML=disclosureArrow+'<span>'+esc(savedSummary(t))+'</span>'
+        toggle.innerHTML=disclosureArrow+'<span>'+compactTeam(t)+'</span>'
         card.append(toggle)
         bind(card,savedId(t),toggle,folded=>{
           card.querySelector('.sourceTeam')?.remove()
@@ -2605,7 +2645,7 @@ function savedTeams(){
   }else refresh()
 }
 function chooseSaved(t){
-  openEditor('<h2>Load saved team</h2><div class="pickerBody"><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" maxlength="50" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><select id="loadFilters" aria-label="Filter saved teams by arena"></select><div id="savedChoices"></div></div>')
+  openEditor('<h2>Load Saved Team</h2><div class="pickerBody"><p>Loading into '+esc(t.boss)+' keeps this opponent.</p><input type="search" maxlength="50" id="savedSearch" placeholder="Search saved teams" aria-label="Search saved teams"><select id="loadFilters" aria-label="Filter saved teams by arena"></select><div id="savedChoices"></div></div>')
   const search=$('#savedSearch')
   const refresh=()=>displaySaved($('#savedChoices'),search,t)
   search.oninput=searchHandler(refresh)
@@ -2768,7 +2808,7 @@ function battle(t,i){
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
     disclosureArrow+
-    '<span>'+(compact?t.keys.filter(Boolean).map(k=>esc(byKey.get(k)?.name||'Unavailable pair')).join('<br>'):statusLabel(t))+'</span></button>':
+    '<span>'+(compact?compactTeam(t):statusLabel(t))+'</span></button>':
     '<strong>'+(creating?'New team':'Draft')+'</strong>'
   if(compact)return start+'<div class="compactRow">'+drag+heading+used+'</div></section>'
   return start+'<div class="run">'+drag+heading+
@@ -3056,14 +3096,14 @@ function validContributor(name){
 }
 function settings(){
   const orders=['123','132','213','231','312','321']
-  openEditor('<h2>Companion settings</h2>'+
+  openEditor('<h2>Companion Settings</h2>'+
     '<label>Your name (optional)<input id="playerName" type="text" maxlength="20" autocomplete="off" aria-describedby="nameInfo"></label>'+
     '<small id="nameInfo" role="status">Up to 20 characters. Used for public clear credits and CSV filenames.</small>'+
     '<div class="themeControl"><input type="checkbox" id="darkMode" aria-labelledby="darkModeText"><span id="darkModeText">Dark mode</span></div><div class="themeControl"><input type="checkbox" id="showCommander" aria-labelledby="showCommanderText"><span id="showCommanderText">Display Gauntlet Commander</span></div><label>Target order<select id="defaultOrder">'+
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<p id="settingsMessage" role="status"></p>'+
-    '<h3>Tracker catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
+    '<h3>Tracker Catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
     '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Import your Tracker export to update ownership.</p>')
   const playerName=$('#playerName'),info=$('#nameInfo'),hint=info.textContent
   playerName.value=state.playerName||''
@@ -3442,75 +3482,114 @@ function showCommunity(keep=0){
       candidates.length?'No available duos. Matching pairs are outside your roster, already allocated or need review.':
       'No matching duos. Try another pair or change the filters.')+'</p>'
   if(matches.length&&!rotation.length)list.innerHTML='<small class="duoEmpty">Select arenas in Teams to add clears to your plan.</small>'
-  hidden.mount()
   const duoOptions=$('#duoOptions')
   duoOptions.querySelector('.foldControl')?.remove()
   const bind=foldControls(duoOptions,'duos')
+  hidden.mount((body,ids)=>{
+    // Hidden IDs are sorted for matching. Only the feed knows actual target order.
+    const groups=new Map()
+    for(const group of communityRows||[]){
+      const id=duoId(group)
+      if(hidden.ids.has(id))groups.set(id,group)
+    }
+    ids.forEach((id,i)=>{
+      const group=groups.get(id)
+      const versions=group?.versions.filter(v=>include||!v.unverified)
+      if(versions?.length){
+        body.append(duoCard({...group,versions,selected:Math.max(0,versions.indexOf(group.versions[group.selected]))},i))
+      }else{
+        const [boss,keys]=JSON.parse(id)
+        const members=keys.map(key=>({name:byKey.get(key)?.name||key}))
+        body.insertAdjacentHTML('beforeend','<div class="team duo folded"><div class="line"><b class="clearArena">'+esc(boss)+
+          '</b><span>'+compactPairs(members,true)+'</span><button data-unhide="'+i+'">Unhide</button></div></div>')
+      }
+    })
+  })
+  function duoCard(group,hiddenIndex){
+      const concealed=hiddenIndex!==undefined
+    const {boss,versions}=group
+    const card=document.createElement('div')
+    card.className='team duo'
+    card.innerHTML='<div class="line">'+(concealed||showArena?'<b class="clearArena">'+esc(boss)+'</b>':'')+'<button type="button" class="teamToggle listToggle"></button></div>'
+    const action=document.createElement('button')
+    action.type='button'
+    action.textContent=concealed?'Unhide':'Hide'
+    if(concealed)action.dataset.unhide=hiddenIndex
+    else{
+      action.className='hideDuo'
+      action.onclick=()=>hidden.hide(duoId(group))
+    }
+    card.firstElementChild.append(action)
+    const status=document.createElement('div')
+    status.className='duoStatus'
+    status.innerHTML='<button type="button" aria-expanded="false"></button><span hidden></span>'
+    const badge=status.firstElementChild,tip=badge.nextElementSibling
+    tip.id='clearStatus'+(concealed?'Hidden'+hiddenIndex:shown)
+    badge.setAttribute('aria-describedby',tip.id)
+    badge.onclick=()=>{
+      tip.hidden=!tip.hidden
+      badge.setAttribute('aria-expanded',String(!tip.hidden))
+    }
+    const toggle=card.querySelector('.listToggle')
+    const details=document.createElement('div')
+    details.className='duoDetails'
+    details.setAttribute('aria-live','polite')
+    card.append(details)
+    function displayVersion(){
+      const c=versions[group.selected],block=communityBlocker(c,taken)
+      const review=visibleClearReview(c)
+      tip.hidden=true
+      badge.setAttribute('aria-expanded','false')
+      const unverified=c.unverified
+      badge.setAttribute('aria-label',unverified?'Unverified':'Verified')
+      badge.innerHTML='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+
+        (unverified?'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v6m0 4h0"/>':'<path d="M4 12l5 5L20 6"/>')+'</svg>'
+      tip.textContent=unverified?$('#unverifiedHelp').textContent:
+        'Verified — A moderator has reviewed and approved this clear for the database.'
+      const folded=card.classList.contains('folded')
+      const members=c.units.map((u,i)=>({name:byKey.get(u.key)?.name||u.name,rank:i+1}))
+      const caption=folded?'':'By '+esc(c.credit)
+      const names=folded||concealed||showArena?'<span class="duoNames">'+compactPairs(members,c.uncertain)+'</span>':''
+      toggle.innerHTML=disclosureArrow+'<span class="duoHeading">'+names+
+        (caption?'<small>'+caption+'</small>':'')+'</span>'
+      if(folded){details.replaceChildren();return}
+      details.innerHTML=
+        c.units.map(u=>{
+          const x=byKey.get(u.key)
+          return '<div class="duoUnit">'+(x?portrait(x,u.level,u.exr,u.ex):'')+
+            '<div><strong>'+esc(x?.name||u.name)+'</strong><small>'+esc(u.inv)+'</small></div></div>'
+        }).join('')+
+        (c.uncertain?'<small>Target order uncertain</small>':'')+
+        (review?'<small>Review · '+esc(review)+'</small>':'')+
+        (versions.length>1?'<details class="duoOptions"><summary>Other Investments</summary>'+
+          versions.map((v,i)=>{
+            if(i===group.selected)return ''
+            const label=v.units.map(u=>esc(byKey.get(u.key)?.name||u.name)+' · '+esc(u.inv||'—')).join('<br>')
+            return '<button type="button" data-version="'+i+'">'+label+'<small>By '+esc(v.credit)+
+              (v.unverified?' · Unverified':'')+'</small></button>'
+          }).join('')+'</details>':'')+
+        '<div class="line">'+clearLinksHTML(c)+'<button '+(block?'disabled':'class="primary"')+'>'+
+          esc(block||'Add to plan')+'</button></div>'
+      details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
+        group.selected=Number(button.dataset.version)
+        displayVersion()
+        details.querySelector('summary').focus({preventScroll:true})
+      })
+      const add=details.lastElementChild.lastElementChild
+      add.before(status)
+      add.onclick=()=>planCommunity(c)
+    }
+    bind(card,duoId(group),toggle,displayVersion)
+    return card
+  }
   function more(){
     $('#moreClears')?.remove()
     for(const group of matches.slice(shown,Math.max(shown+24,keep))){
-      const {boss,versions}=group
-      const card=document.createElement('div')
-      card.className='team duo'
-      card.innerHTML='<div class="line">'+(showArena?'<b class="clearArena">'+esc(boss)+'</b>':'')+'<button type="button" class="teamToggle listToggle"></button><div class="duoStatus"><button type="button" aria-expanded="false"></button><span hidden></span></div></div>'
-      const badge=card.querySelector('.duoStatus button'),tip=badge.nextElementSibling
-      tip.id='clearStatus'+shown
-      badge.setAttribute('aria-describedby',tip.id)
-      badge.onclick=()=>{
-        tip.hidden=!tip.hidden
-        badge.setAttribute('aria-expanded',String(!tip.hidden))
-      }
-      const toggle=card.querySelector('.listToggle')
-      const details=document.createElement('div')
-      details.className='duoDetails'
-      details.setAttribute('aria-live','polite')
-      card.append(details)
-      function displayVersion(){
-        const c=versions[group.selected],block=communityBlocker(c,taken)
-        const review=visibleClearReview(c)
-        tip.hidden=true
-        badge.setAttribute('aria-expanded','false')
-        const unverified=c.unverified
-        badge.setAttribute('aria-label',unverified?'Unverified':'Verified')
-        badge.innerHTML='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'+
-          (unverified?'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v6m0 4h0"/>':'<path d="M4 12l5 5L20 6"/>')+'</svg>'
-        tip.textContent=unverified?$('#unverifiedHelp').textContent:
-          'Verified — A moderator has reviewed and approved this clear for the database.'
-        const folded=card.classList.contains('folded')
-        const names=c.units.map(u=>esc(byKey.get(u.key)?.name||u.name))
-        toggle.innerHTML=disclosureArrow+'<span>'+(folded?names.join('<br>'):'')+'<small>By '+esc(c.credit)+'</small></span>'
-        if(folded){details.replaceChildren();return}
-        details.innerHTML=
-          c.units.map(u=>{
-            const x=byKey.get(u.key)
-            return '<div class="duoUnit">'+(x?portrait(x,u.level,u.exr,u.ex):'')+
-              '<div><strong>'+esc(x?.name||u.name)+'</strong><small>'+esc(u.inv)+'</small></div></div>'
-          }).join('')+
-          (c.uncertain?'<small>Target order uncertain</small>':'')+
-          (review?'<small>Review · '+esc(review)+'</small>':'')+
-          (versions.length>1?'<details class="duoOptions"><summary>Other investments</summary>'+
-            versions.map((v,i)=>{
-              if(i===group.selected)return ''
-              const label=v.units.map(u=>esc(byKey.get(u.key)?.name||u.name)+' · '+esc(u.inv||'—')).join('<br>')
-              return '<button type="button" data-version="'+i+'">'+label+'<small>By '+esc(v.credit)+
-                (v.unverified?' · Unverified':'')+'</small></button>'
-            }).join('')+'</details>':'')+
-          '<div class="line">'+clearLinksHTML(c)+'<button class="hideDuo">Hide</button><button '+(block?'disabled':'class="primary"')+'>'+
-            esc(block||'Add to plan')+'</button></div>'
-        details.querySelectorAll('[data-version]').forEach(button=>button.onclick=()=>{
-          group.selected=Number(button.dataset.version)
-          displayVersion()
-          details.querySelector('summary').focus({preventScroll:true})
-        })
-        details.querySelector('.hideDuo').onclick=()=>hidden.hide(duoId(group))
-        details.querySelector('.line button:last-child').onclick=()=>planCommunity(c)
-      }
-      bind(card,duoId(group),toggle,displayVersion)
-      list.append(card)
+      list.append(duoCard(group))
       shown++
     }
     if(shown<matches.length){
-      list.insertAdjacentHTML('beforeend','<button id="moreClears">Show more duos</button>')
+      list.insertAdjacentHTML('beforeend','<button id="moreClears">Show more</button>')
       $('#moreClears').onclick=more
     }
   }
@@ -3743,6 +3822,13 @@ function clearInfo(clear){
   return '<b>'+esc(clear.investment)+'</b><small class="clearLevel">'+
     (clear.pairLevel?'Lv. '+esc(clear.pairLevel):'Level unlisted')+'</small>'+clearLinksHTML(clear)+note
 }
+function arenaSoloLabel(pair,names){
+  let label=soloLabel(pair)
+  const base=pair.data.trainerName
+  if(names?.has(base)&&!pair.data.trainerAlt&&!catalog.pairs.some(other=>
+    other!==pair&&other.data.trainerName===base&&!other.data.trainerAlt))label=base
+  return label
+}
 function arenaSolos(names,taken){
   if(!names)return {available:[],missed:0}
   const matches=new Map()
@@ -3752,10 +3838,7 @@ function arenaSolos(names,taken){
     return match?{pair,...match}:null
   }
   for(const pair of catalog.pairs){
-    let label=soloLabel(pair)
-    const base=pair.data.trainerName
-    if(names?.has(base)&&!pair.data.trainerAlt&&!catalog.pairs.some(other=>
-      other!==pair&&other.data.trainerName===base&&!other.data.trainerAlt))label=base
+    const label=arenaSoloLabel(pair,names)
     if(!names?.has(label))continue
     const previous=matches.get(label)
     if(previous&&copyNumbers.has(previous.key)&&copyNumbers.has(pair.key)){
@@ -3797,6 +3880,7 @@ function showSolos(){
   // Keep arena-specific records so earlier skips and plan backups remain compatible.
   const current=entry=>arenas.includes(entry.boss)
   const skipKeys=[...new Set(skipped.filter(current).map(entry=>entry.key))]
+  const skipIndex=new Map(skipKeys.map((key,i)=>[key,i]))
   const groups=!canBrowse?[]:arenas.map(boss=>{
     const names=soloIndex.get(boss)
     const hidden=new Set(skipped.filter(s=>s.boss===boss).map(s=>s.key))
@@ -3810,21 +3894,40 @@ function showSolos(){
   const messages=!arenas.length?'Select arenas in Teams to see solos.':
     !canBrowse?'Import your sync pairs or check Ignore roster investment to browse all pairs.':
     groups.filter(g=>g.status).map(g=>esc(g.boss)+' · '+g.status).join(' · ')
-  let sections=''
-  if(groups.length){
+  function soloMatrix(concealed){
+    if(!groups.length)return ''
     const rows=new Map()
     for(const {boss,available} of groups){
-      for(const {pair,clear} of available){
+      function add(pair,clear){
         if(!rows.has(pair.key))rows.set(pair.key,{pair,byBoss:new Map()})
         rows.get(pair.key).byBoss.set(boss,clear)
       }
+      if(!concealed){
+        for(const {pair,clear} of available)add(pair,clear)
+        continue
+      }
+      // Resolve saved skips only when opened, independent of the visible list search.
+      const names=soloIndex.get(boss)
+      if(!names)continue
+      for(const entry of skipped){
+        if(entry.boss!==boss)continue
+        const pair=byKey.get(entry.key)
+        if(!pair?.data||!isOwned(pair))continue
+        const clears=names.get(arenaSoloLabel(pair,names))
+        const match=clears&&chooseClear(state.ignoreSoloInvestment?null:ratingFor(pair),clears)
+        if(match)add(pair,match.clear)
+      }
     }
+    const missing=concealed?skipKeys.filter(key=>!rows.has(key)).map(key=>
+      '<div class="line"><span>'+esc(byKey.get(key)?.name||key)+'</span><button data-unhide="'+skipIndex.get(key)+'">Unhide</button></div>').join(''):''
+    if(!rows.size)return missing
     const headers=groups.map(g=>'<div>'+esc(g.boss)+'</div>').join('')
-    sections='<div class="matrix" style="--n:'+groups.length+'">'+
+    return '<div class="matrix" style="--n:'+groups.length+'">'+
       '<div class="mRow mHead"><div>Sync pair</div>'+headers+'</div>'+
       [...rows.values()].sort((a,b)=>a.pair.name.localeCompare(b.pair.name)).map(({pair,byBoss})=>
         '<div class="mRow"><div class="mPair"><button class="mUnit teamToggle" data-pair="'+esc(pair.key)+'" data-arenas="'+esc([...byBoss.keys()].join(' · '))+'"></button>'+
-        '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button></div>'+
+        (concealed?'<button data-unhide="'+skipIndex.get(pair.key)+'" aria-label="Unhide '+esc(pair.name)+'">Unhide</button>':
+          '<button class="skipSolo" aria-label="Hide '+esc(pair.name)+'">Hide</button>')+'</div>'+
         arenas.map(boss=>{
           const clear=byBoss.get(boss)
           if(!clear)return '<div class="mCell"><span class="arenaName">'+esc(boss)+'</span><em>—</em></div>'
@@ -3834,39 +3937,47 @@ function showSolos(){
             '<span style="--letters:'+boss.length+'">'+esc(boss)+'</span>'+notepadIcon+'</button>':
             '<span class="soloTitle">'+esc(boss)+'</span>')
           cards.push({boss,pair,clear})
-          return start+clearInfo(clear)+'<button class="addSolo" aria-label="Add '+esc(pair.name)+' · '+esc(boss)+'">Add</button></div>'
-        }).join('')+'</div>').join('')+'</div>'
+          const blocked=taken.has(allocationId(pair))
+          return start+clearInfo(clear)+'<button class="addSolo" data-card="'+(cards.length-1)+'" '+
+            (blocked?'disabled>Allocated':'aria-label="Add '+esc(pair.name)+' · '+esc(boss)+'">Add')+'</button></div>'
+        }).join('')+'</div>').join('')+'</div>'+missing
   }
-  board.innerHTML=sections+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
+  board.innerHTML=soloMatrix(false)+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
   function restoreSkipped(key){
     state.skippedSolos=skipped.filter(entry=>!current(entry)||(key!==undefined&&entry.key!==key))
     save();showSolos()
   }
-  hiddenList(board,'solos',skipKeys,key=>byKey.get(key)?.name||key,restoreSkipped,skipOpen)
   const bind=foldControls($('#soloOptions'),'solos')
   $('#soloOptions').prepend($('#ignoreLabel'))
-  board.querySelectorAll('.mUnit').forEach(button=>{
-    const pair=byKey.get(button.dataset.pair)
-    bind(button.closest('.mRow'),pair.key,button,folded=>{
-      button.innerHTML=disclosureArrow+(folded?'':portrait(pair))+'<b>'+esc(pair.name)+
-        (folded?'<small>'+esc(button.dataset.arenas)+'</small>':'')+'</b>'
-    })
-  })
-  board.querySelectorAll('.skipSolo').forEach(button=>button.onclick=()=>{
-    const key=button.previousElementSibling.dataset.pair
-    for(const boss of arenas){
-      if(!skipped.some(entry=>entry.key===key&&entry.boss===boss))skipped.push({boss,key})
-    }
-    save();showSolos()
-  })
   $('#retrieve').onclick=()=>{arenas.forEach(retrieveSolos);showSolos()}
-  board.querySelectorAll('.soloNotes').forEach(button=>button.onclick=()=>showSoloNotes(cards[button.dataset.card]))
-  board.querySelectorAll('.addSolo').forEach((button,i)=>button.onclick=()=>{
-    const {boss,pair:x,clear}=cards[i]
-    if(assignments().has(allocationId(x))||!isOwned(x))return
-    state.teams.push({...newTeam(boss),Grids:clear.grid||'',Reference:clear.video||'',note:soloPlanNote(clear)})
-    assignPair(state.teams.length-1,x.key)
-    showSolos()
+  function bindSolos(root){
+    root.querySelectorAll('.mUnit').forEach(button=>{
+      const pair=byKey.get(button.dataset.pair)
+      bind(button.closest('.mRow'),pair.key,button,folded=>{
+        button.innerHTML=disclosureArrow+(folded?'':portrait(pair))+'<b>'+esc(pair.name)+
+          (folded?'<small>'+esc(button.dataset.arenas)+'</small>':'')+'</b>'
+      })
+    })
+    root.querySelectorAll('.skipSolo').forEach(button=>button.onclick=()=>{
+      const key=button.previousElementSibling.dataset.pair
+      for(const boss of arenas){
+        if(!skipped.some(entry=>entry.key===key&&entry.boss===boss))skipped.push({boss,key})
+      }
+      save();showSolos()
+    })
+    root.querySelectorAll('.soloNotes').forEach(button=>button.onclick=()=>showSoloNotes(cards[button.dataset.card]))
+    root.querySelectorAll('.addSolo').forEach(button=>button.onclick=()=>{
+      const {boss,pair:x,clear}=cards[button.dataset.card]
+      if(assignments().has(allocationId(x))||!isOwned(x))return
+      state.teams.push({...newTeam(boss),Grids:clear.grid||'',Reference:clear.video||'',note:soloPlanNote(clear)})
+      assignPair(state.teams.length-1,x.key)
+      showSolos()
+    })
+  }
+  bindSolos(board)
+  hiddenList(board,'solos',skipKeys,hiddenLabel,restoreSkipped,skipOpen,body=>{
+    body.insertAdjacentHTML('beforeend',soloMatrix(true))
+    bindSolos(body)
   })
 }
 function hasTeamDetails(t){
