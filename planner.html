@@ -88,23 +88,33 @@ nav [aria-pressed=true]{color:var(--link);box-shadow:inset 0 -3px #008875}
 .tag.alt{color:var(--amber);background:var(--warning)}
 #notice{position:fixed;z-index:1000;left:0;right:0;margin:auto;width:min(540px,calc(100% - 24px));
   bottom:calc(12px + env(safe-area-inset-bottom,0px));max-height:40vh;max-height:40dvh;
-  overflow-y:auto;overscroll-behavior:contain;display:grid;gap:8px;filter:drop-shadow(0 3px 8px #0003)}
+  overflow-y:auto;display:grid;gap:8px;filter:drop-shadow(0 3px 8px #0003)}
 #notice:empty{display:none}
 #notice>div{display:flex;align-items:center;gap:8px;padding:12px;background:var(--warning);border-radius:10px;overflow-wrap:anywhere}
 #notice button{flex:none;margin:-8px -8px -8px auto;width:44px;height:44px;padding:0;background:transparent;border:0;font-size:22px}
 footer{margin:40px 0;padding:18px 0;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
 #forget,a{color:var(--link);text-decoration:underline}
 html:has(dialog[open],#mainMenu[open]){overflow:hidden;overscroll-behavior:none}
-dialog,.menuPanel{overscroll-behavior:contain}
-dialog{color:inherit;border:2px solid var(--muted);border-radius:18px;width:min(650px,94vw);max-height:87dvh;padding:26px}
+/* Stop edge bounce and scroll chaining without blocking long lists. */
+dialog,.menuPanel,.pickerBody,[popover],#notice{overscroll-behavior:none}
+dialog{--dialog-limit:87dvh;overflow:auto}
+@media(max-width:900px),(pointer:coarse){
+  dialog{--dialog-limit:calc(100dvh - 2 * max(12px,env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px)))}
+  dialog:has(article):not(:has(.pickerBody)){padding:16px}
+  dialog article>h2:first-child{margin-top:0}
+  dialog article h3{margin-top:12px}
+  dialog article ul{margin-block:5px}
+  dialog article>:last-child{margin-bottom:0}
+}
+dialog{color:inherit;border:2px solid var(--muted);border-radius:18px;width:min(650px,94vw);max-height:var(--dialog-limit);padding:26px}
 dialog::backdrop{background:#092f32a8}
-#close{float:right;padding:2px 11px;font-size:24px;position:sticky;top:0;z-index:2}
+#close,#closeFiles{float:right;padding:2px 11px;font-size:24px;position:sticky;top:0;z-index:2}
 /* Keep picker controls out of the scrolling list's stacking context. */
 dialog:has(.pickerBody){overflow:hidden}
 dialog:has(.pickerBody) #close{position:absolute;top:16px;right:18px;z-index:1;width:44px;height:44px;padding:0}
-article:has(.pickerBody){display:flex;flex-direction:column;max-height:calc(87dvh - 56px)}
+article:has(.pickerBody){display:flex;flex-direction:column;max-height:calc(var(--dialog-limit) - 56px)}
 article:has(.pickerBody) h2{flex:none;margin:0 0 12px;padding-right:42px}
-.pickerBody{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 3px;margin:0 -3px}
+.pickerBody{overflow-y:auto;min-height:0;padding:0 3px;margin:0 -3px}
 .rosterTools{display:flex;gap:8px;margin-bottom:8px}
 .rosterTools input{flex:1}
 #rosterCount{margin-bottom:8px;color:var(--muted)}
@@ -208,7 +218,6 @@ article select{margin-left:8px}
 .boss.current select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
 .boss.current:focus-within{outline:2px solid var(--link)}
 #heading{gap:6px;flex-wrap:wrap}
-#backup{font-size:12px;padding:10px}
 input,select,article textarea,article input[inputmode=url]{font-size:16px}
 }
 .transfer{grid-column:1/-1;color:var(--muted);font-size:13px}
@@ -517,9 +526,10 @@ dialog,textarea{background:var(--surface)}
 #pickSource{margin:0;width:100%}
 @media(max-width:680px){#rosterSort{width:100%}}
 
-.imports{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.imports>*{min-height:42px;padding:8px;font-size:14px}
-.imports #importBtn{width:auto;flex:1}
+.imports{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.imports #allRoster{grid-column:1/-1}
+@media(max-width:370px){.imports{grid-template-columns:1fr}}
+.imports>*{width:100%;min-width:0;min-height:44px;margin:0;padding:8px;font-size:14px;align-self:stretch}
 .roles button:disabled,#choices button.notOwned{color:var(--muted);background:var(--soft);filter:grayscale(1);opacity:.52;cursor:default;-webkit-text-fill-color:currentColor}
 @media(max-width:680px){.imports{width:100%}.imports select{font-size:16px}}
 .imports select,.imports #allRoster{color:var(--text);background:var(--surface)}
@@ -577,10 +587,15 @@ dialog,textarea{background:var(--surface)}
 #mainMenu summary{cursor:pointer;list-style:none;padding:8px 12px;border:1px solid currentColor;border-radius:10px;font-size:15px}
 #mainMenu summary::-webkit-details-marker{display:none}
 .menuPanel{max-height:calc(100dvh - 80px);overflow:auto;position:absolute;right:0;top:calc(100% + 6px);width:min(300px,90vw);padding:14px;background:var(--surface);color:var(--text);border-radius:14px;border:1px solid var(--line);box-shadow:0 8px 24px #0003;z-index:50}
-.menuPanel .imports{display:grid;grid-template-columns:1fr;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.menuPanel #credits{width:100%;margin-top:6px}
-.menuPanel .imports>*{width:100%;margin:0}
-.menuPanel #settings,.menuPanel #importBtn{width:100%}
+.menuPanel>button{width:100%}
+.menuPanel>button+button{margin-top:6px}
+#filesDialog h2{margin:0 40px 12px 0;padding-top:10px}
+#filesDialog h3{margin:16px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+#filesDialog p{font-size:14px;line-height:1.45;margin:8px 0}
+.fileActions{display:flex;flex-wrap:wrap;gap:8px}
+.fileActions button{flex:1 1 145px;min-height:44px;margin:0}
+@media(max-width:420px){#filesDialog{padding:16px}}
+@media(max-height:600px){#filesDialog h3{margin-top:10px;padding-top:10px}}
 #sourceFilter{width:100%;margin-left:0}
 .saveSource{margin-top:0;min-height:44px}
 .dragTeam{touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:grab;font-size:22px;padding:3px 9px}
@@ -684,14 +699,14 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <header><div class="frame top">
 <strong>Pokémon Masters EX</strong>
 <details id="mainMenu"><summary>☰ Menu</summary><div class="menuPanel">
-<div class="imports"><label for="importKind">Import roster</label><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button id="importBtn">Import from Tracker</button><button id="allRoster" hidden>Use all</button></div>
+<button id="openFiles" aria-haspopup="dialog">Import / Export</button>
 <button id="settings" aria-haspopup="dialog">Settings</button>
 <button id="credits" aria-haspopup="dialog">Credits and info</button>
 </div></details><input hidden id="file" type="file" accept=".txt,.json"></div></header>
 <main class="frame">
 <section id="hero">
 
-<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.13</span></h1>
+<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.14</span></h1>
 </div></section>
 <button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
@@ -703,9 +718,9 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <button id="myTeams">My Teams</button><button id="viewShared">View Shared</button>
 </div>
 <section id="sharedPanel" hidden aria-label="Shared Teams controls">
-<div class="savedActions"><button id="sharedImport" class="primary">Import teams CSV</button><button id="sharedClear" hidden>Clear shared teams</button></div>
-<input id="sharedFile" type="file" accept=".csv,text/csv" hidden>
-<small>View battles from a Companion CSV on this device. Your teams and roster stay separate.</small>
+<div class="savedActions"><button id="sharedImport" class="primary">Import streak (.xlsx)</button><button id="sharedClear" hidden>Clear shared teams</button></div>
+<input id="sharedFile" type="file" accept=".xlsx" hidden>
+<small>View battles from a Companion streak workbook on this device. Your teams and roster stay separate.</small>
 <div id="sharedFilters" hidden>
 <input id="sharedSearch" type="search" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search shared trainers or Pokémon">
 <select id="sharedArena" aria-label="Filter shared battles by arena"></select>
@@ -749,6 +764,17 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 <p>Tracker and team selections stay in this browser <button id="forget">Clear local data</button></p></footer>
 </main>
 <dialog><button id="close" aria-label="Close">×</button><article></article></dialog>
+<dialog id="filesDialog" aria-labelledby="filesTitle">
+<button id="closeFiles" aria-label="Close">×</button>
+<h2 id="filesTitle">Import / Export</h2>
+<h3>Planner backup</h3>
+<div class="fileActions"><button id="backup">Export backup CSV</button><button id="restore">Restore backup CSV</button></div>
+<p>The backup includes both rosters, the active streak, Saved Teams, notes and rotation. Export archived streaks separately from History.</p>
+<h3>Import roster</h3>
+<div class="imports"><select id="importKind" aria-label="Roster to import"><option value="roster">Sync pairs</option><option value="eggRoster">Eggmons</option></select><button id="importBtn">Import from Tracker</button><button id="allRoster" hidden></button></div>
+</dialog>
+<input type="file" accept=".csv,.json" hidden id="planFile">
+<input type="file" hidden accept=".xlsx" id="streakFile">
 <dialog id="confirmation" aria-labelledby="question">
   <p id="question"></p>
   <label class="themeControl" id="archiveOption" hidden><input type="checkbox" id="archiveOnReset">Save to history before resetting</label>
@@ -989,34 +1015,30 @@ function recoveryControls(){
   let panel=$('#runDetails')
   if(tab===4){
     if(!$('#savedRecovery')){
-      $('#runStats').innerHTML='<details id="savedRecovery"><summary>Export and Recovery</summary><div></div></details>'
+      $('#runStats').innerHTML='<details id="savedRecovery"><summary>Recovery</summary><div></div></details>'
     }
     panel=$('#savedRecovery > div')
     panel.replaceChildren()
   }
   const reset=undo?.reason==='gauntlet reset'
-  const backup='<button id="backup">Export backup CSV</button>'
-  const restoreControls='<button id="restore">Restore backup CSV</button>'+recoveryAction+
+  const restoreControls='<button id="restoreShortcut">Restore backup CSV</button>'+recoveryAction+
     (undo?'<button id="undo">'+(reset?'Undo reset':'Undo deletion')+'</button>':'')
   const actions=tab===3?
     '<div class="recovery teamActions">'+
-      '<details><summary>Export</summary><div><button id="sharePlan">Export teams CSV</button>'+backup+'<button id="streakPNG">Streak PNG</button></div></details>'+
-      '<details><summary>Restore</summary><div>'+restoreControls+'</div></details><button id="resetGauntlet">Reset streak</button>':
-    '<div class="recovery">'+backup+restoreControls
+      '<details><summary>Export</summary><div><button id="shareStreak">Share streak (.xlsx)</button><button id="streakPNG">Streak PNG</button></div></details>'+
+      '<details><summary>Restore</summary><div><button id="importStreak">Import streak (.xlsx)</button>'+restoreControls+'</div></details><button id="resetGauntlet">Reset streak</button>':
+    '<div class="recovery">'+restoreControls
   panel.insertAdjacentHTML('beforeend',actions+
-    '<input type="file" accept=".csv,.json" hidden id="planFile"></div><small>Select Add team before leaving the page to keep a new team. The backup CSV includes both rosters, battles, Saved Teams, notes and rotation. Keep it private. To share just your battles and their notes, use Export teams CSV in Teams.</small>')
+    '</div><small>Select Add team before leaving the page to keep a new team. Export a backup CSV from Menu → Import / Export. To share just your battles and their notes, use Share streak (.xlsx) in Teams. To edit a streak, keep the sheet tabs and headers. Copy formatting from a cleared or planned team to change status and text color together. The first occupied pair controls status. Keep the pair name and investment on separate lines.</small>')
   if($('#restorePoint'))$('#restorePoint').onclick=()=>recover('backup')
   if($('#undo'))$('#undo').onclick=()=>recover('undo')
-  if(tab===3)$('#streakPNG').onclick=exportStreak
-  if(tab===3)$('#resetGauntlet').onclick=resetGauntlet
-  $('#backup').onclick=exportPlan
-  if(tab===3)$('#sharePlan').onclick=()=>{
-    const entry=currentSnapshot()
-    if(!entry)return notify('Add a team before sharing.')
-    exportSnapshot(entry)
+  if(tab===3){
+    $('#shareStreak').onclick=()=>shareStreak()
+    $('#importStreak').onclick=()=>$('#streakFile').click()
+    $('#streakPNG').onclick=exportStreak
   }
-  $('#restore').onclick=()=>$('#planFile').click()
-  $('#planFile').onchange=restore
+  if(tab===3)$('#resetGauntlet').onclick=resetGauntlet
+  $('#restoreShortcut').onclick=()=>$('#planFile').click()
 }
 
 function storageWarning(message){
@@ -1207,7 +1229,7 @@ function manageRoster(egg,adding=false,query='',depth=0){
   const catalogRows=egg?catalog.eggs:catalog.pairs
   if(!state[kind]){
     openEditor('<h2>Start a roster</h2><p>All '+label+' are currently available. Keep them all or start empty and add only what you own. Teams stay in place, including pairs outside your roster.</p>'+
-      '<p>You can also import a collection from Sync Pairs Tracker. Local edits stay in this browser. Export backup CSV to back them up.</p>'+
+      '<p>You can also import a collection from Sync Pairs Tracker. Local edits stay in this browser. Use Menu → Import / Export → Export backup CSV to back them up.</p>'+
       '<div class="savedActions"><button id="keepRoster">Keep all</button><button id="emptyRoster">Start empty</button></div>')
     function start(empty){
       if(!checkpoint('starting a roster'))return
@@ -1292,7 +1314,7 @@ function editOwnership(x,back){
     '<label>Move level <select id="ownedLevel">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'">'+levelLabel(i+1)+'</option>').join('')+'</select></label>'+
     (canEX?'<label><input type="checkbox" id="ownedEX"> EX</label>':'')+
     (canEX&&x.data.syncPairRoleEX?'<label><input type="checkbox" id="ownedRole"> EX Role · '+esc(x.data.syncPairRoleEX)+'</label>':''))+
-    '<p>Changes stay in this browser. Export backup CSV to back up your roster.</p>'+
+    '<p>Changes stay in this browser. Use Menu → Import / Export → Export backup CSV to back up your roster.</p>'+
     '<div class="savedActions"><button id="ownedBack">Back</button>'+
     (owned?'<button id="ownedRemove">Remove</button>':'')+
     (egg&&owned?'':'<button class="primary" id="ownedSave">'+(owned?'Save changes':'Add to roster')+'</button>')+'</div></div>')
@@ -1330,6 +1352,7 @@ function editOwnership(x,back){
 function syncImportControls(){
   const kind=$('#importKind').value
   $('#allRoster').hidden=!state[kind]
+  $('#allRoster').textContent=kind==='eggRoster'?'Use all Eggmons':'Use all sync pairs'
   $('#file').accept=kind==='eggRoster'?'.json,.txt':'.txt,.json'
   $('#importBtn').textContent=kind==='eggRoster'?'Import egg JSON':'Import from Tracker'
 }
@@ -1347,8 +1370,23 @@ document.addEventListener('keydown',e=>{
   if(menu.open&&e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}
 })
 $('#settings').onclick=()=>{menu.open=false;settings()}
-$('#allRoster').addEventListener('click',()=>menu.open=false)
-$('#importBtn').onclick=()=>{menu.open=false;$('#file').click()}
+const filesDialog=$('#filesDialog')
+$('#openFiles').onclick=()=>{
+  menu.open=false
+  syncImportControls()
+  filesDialog.showModal()
+  filesDialog.scrollTop=0
+}
+$('#closeFiles').onclick=()=>filesDialog.close()
+$('#backup').onclick=exportPlan
+$('#restore').onclick=()=>$('#planFile').click()
+$('#planFile').onchange=restore
+$('#streakFile').onchange=importStreak
+$('#allRoster').addEventListener('click',()=>filesDialog.close())
+$('#importBtn').onclick=()=>$('#file').click()
+for(const input of [$('#file'),$('#planFile'),$('#streakFile')]){
+  input.addEventListener('change',()=>filesDialog.close(),true)
+}
 $('#file').onchange=async e=>{
   const kind=$('#importKind').value,egg=kind==='eggRoster'
   try{
@@ -2792,28 +2830,13 @@ try{
   if(Array.isArray(rows))sharedRows=rows
 }catch{ /* Local storage may be unavailable. */ }
 
-function sharedBattles(text){
-  const check=ok=>{if(!ok)throw Error('Invalid Companion CSV')}
-  return snapshotBattles(readBackupCSV(text.trim(),check),check)
-}
-function snapshotBattles(plan,check){
+function snapshotBattles(teams,check){
   const readTeam=teamReader(check,byKey,true)
-  return plan.teams.map(raw=>{
+  return teams.map(raw=>{
     const t=readTeam(raw,new Set())
     compactTargets(t)
     if(exceedsTeamLimits(t))throw new RangeError('Shared team exceeds the limits of 500 grid, 250 video or 500 note characters.')
     delete t.customRank
-    for(const key of t.keys.filter(Boolean)){
-      const x=byKey.get(key)
-      if(x.species)continue
-      const m=t.members[key],v=plan.roster?.[key]
-      t.members[key]={level:m?.level||String(v?.level||1),ex:m?.ex??(v?.stars===6),exr:m?.exr??Boolean(v?.role)}
-    }
-    for(const field of linkNames){
-      if(!t[field])continue
-      const url=new URL(t[field])
-      check(!url.username&&!url.password&&['http:','https:'].includes(url.protocol))
-    }
     return t
   }).filter(t=>t.keys.some(Boolean))
 }
@@ -2824,7 +2847,7 @@ function resetSharedFilters(){
 }
 function showShared(){
   const loaded=sharedRows.length>0
-  $('#sharedImport').textContent=loaded?'Replace teams CSV':'Import teams CSV'
+  $('#sharedImport').textContent=loaded?'Replace streak (.xlsx)':'Import streak (.xlsx)'
   $('#sharedClear').hidden=$('#sharedFilters').hidden=!loaded
   const arena=$('#sharedArena').value,done=$('#sharedDone').checked
   const terms=communityText($('#sharedSearch').value).trim().split(/\s+/)
@@ -2833,7 +2856,7 @@ function showShared(){
     const names=communityText(savedSummary(t))
     return terms.every(term=>names.includes(term))
   }).map(source=>{
-    // Reorder a display copy so changing settings never rewrites the imported CSV snapshot.
+    // Reorder a display copy so changing settings never rewrites the imported streak snapshot.
     const team={...source}
     applyTargetOrder(team)
     return team
@@ -2877,17 +2900,14 @@ $('#sharedFile').onchange=async e=>{
   const button=$('#sharedImport')
   button.disabled=$('#sharedClear').disabled=true
   try{
-    if(file.size>10000000)return notify('Choose a Companion CSV under 10 MB.')
-    await catalogReady
-    const rows=sharedBattles(await file.text())
-    if(!rows.length)return notify('This CSV has no battles. Drafts and Saved Teams are excluded.')
+    const rows=(await readStreak(file)).teams
     try{localStorage.setItem(sharedKey,JSON.stringify(rows))}
     catch{return notify('Could not store these shared teams. Check browser storage.')}
     sharedRows=rows
     listOverrides.delete("shared")
     resetSharedFilters()
     if(tab===4&&viewingShared)showShared()
-  }catch(error){notify(error instanceof RangeError?error.message:'Could not read this plan. Use an original Companion CSV with known pairs and valid links.')}
+  }catch(error){notify(streakError(error))}
   finally{button.disabled=$('#sharedClear').disabled=false}
 }
 $('#sharedClear').onclick=()=>{
@@ -3277,25 +3297,16 @@ async function archiveStreak(){
   }
 }
 function exportSnapshot(entry){
-  writePlanCSV(entry,entry.gauntletTitle.replace(/[^\p{L}\p{N} ._-]/gu,'_')+'-Gauntlet-Plan')
+  shareStreak(entry)
 }
 async function importHistory(event){
   const file=event.target.files[0]
   if(!file)return
   event.target.value=''
-  if(file.size>10000000)return notify('Choose a CSV under 10 MB.')
   let entry
   try{
-    const check=ok=>{if(!ok)throw Error('Invalid plan')}
-    const plan=readBackupCSV((await file.text()).trim(),check)
-    const teams=snapshotBattles(plan,check)
-    check(teams.length)
-    const rotation=plan.rotation||[...new Set(teams.map(t=>t.boss))].slice(0,3)
-    while(rotation.length<3)rotation.push('Unassigned')
-    entry={id:historyId(),updated:Date.now(),teams,rotation,library:[],extraCards:[],
-      defaultTargets:plan.defaultTargets||[1,2,3],
-      gauntletTitle:plan.gauntletTitle||file.name.replace(/\.csv$/i,'').slice(0,60)||'Imported gauntlet'}
-  }catch{return notify('Choose a Companion CSV with teams, known pairs and valid links.')}
+    entry={...await readStreak(file),id:historyId(),updated:Date.now(),library:[],extraCards:[]}
+  }catch(error){return notify(streakError(error))}
   try{await archiveStore('put',entry)}
   catch{return notify('Could not save history. Check browser storage.')}
   rememberStreak(entry.id)
@@ -3305,7 +3316,7 @@ let historyRequest=0
 async function showHistory(){
   const request=++historyRequest
   const list=$('#list')
-  $('#heading').innerHTML='<h2>History</h2><button id="historyImport">Import teams CSV</button><input id="historyFile" type="file" accept=".csv,text/csv" hidden>'
+  $('#heading').innerHTML='<h2>History</h2><button id="historyImport">Import streak (.xlsx)</button><input id="historyFile" type="file" accept=".xlsx" hidden>'
   $('#historyImport').onclick=()=>$('#historyFile').click()
   $('#historyFile').onchange=importHistory
   list.textContent='Loading history…'
@@ -3328,7 +3339,7 @@ async function showHistory(){
   const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...rows.map(t=>t.boss)])]
   list.innerHTML='<section id="archivePanel"><select id="historyChoice" aria-label="Gauntlet history"></select>'+
     '<p>'+esc(arenas.join(' · '))+'</p><b>'+done+' cleared · '+(rows.length-done)+' uncleared · '+rows.length+' total</b>'+
-    '<div class="line"><button id="historyExport">Export teams CSV</button><button id="historyDelete">Delete from history</button></div>'+
+    '<div class="line"><button id="historyExport">Share streak (.xlsx)</button><button id="historyDelete">Delete from history</button></div>'+
     '<input type="search" id="archiveSearch" maxlength="50" placeholder="Search trainers or Pokémon" aria-label="Search trainers or Pokémon in this gauntlet"></section>'
   const select=$('#historyChoice')
   for(const item of entries)select.add(new Option(item.gauntletTitle+' · '+new Date(item.updated).toLocaleString(),item.id))
@@ -5055,13 +5066,457 @@ async function streakImage(columns,part,pages,valid,groups){
     canvas.width=canvas.height=0
   }
 }
+// Small, uncompressed ZIP for the standalone offline workbook. All parts are UTF-8 XML.
+const workbookCRCTable=Uint32Array.from({length:256},(_,n)=>{
+  for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0)
+  return n
+})
+function workbookCRC(data){
+  let crc=0xffffffff
+  for(const b of data)crc=workbookCRCTable[(crc^b)&255]^(crc>>>8)
+  return ~crc>>>0
+}
+function workbookZip(parts){
+  const encode=new TextEncoder(),files=[],directory=[]
+  const u16=n=>[n&255,n>>>8&255]
+  const u32=n=>[...u16(n),...u16(n>>>16)]
+  let offset=0
+  for(const [path,xml] of Object.entries(parts)){
+    const name=encode.encode(path),data=encode.encode(xml)
+    const fields=[...u16(20),...u16(0),...u16(0),...u16(0),...u16(33),...u32(workbookCRC(data)),
+      ...u32(data.length),...u32(data.length),...u16(name.length),...u16(0)]
+    const header=Uint8Array.from([...u32(0x04034b50),...fields,...name])
+    files.push(header,data)
+    directory.push(Uint8Array.from([...u32(0x02014b50),...u16(20),...fields,
+      ...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...name]))
+    offset+=header.length+data.length
+  }
+  const count=directory.length,size=directory.reduce((n,d)=>n+d.length,0)
+  const end=Uint8Array.from([...u32(0x06054b50),...u16(0),...u16(0),...u16(count),
+    ...u16(count),...u32(size),...u32(offset),...u16(0)])
+  return new Blob([...files,...directory,end])
+}
+
+function streakCheck(ok,message){
+  if(!ok)throw new RangeError(message||'Choose an intact Companion streak workbook (.xlsx).')
+}
+function streakError(error){
+  return error instanceof RangeError?error.message:'Could not read this workbook. Choose a Companion streak (.xlsx).'
+}
+// Read only the parts used by a Companion workbook. Never fetch external relationships.
+async function streakArchive(file){
+  streakCheck(file.size<=10000000,'Choose a streak workbook under 10 MB.')
+  const data=new Uint8Array(await file.arrayBuffer()),view=new DataView(data.buffer)
+  const word=i=>view.getUint16(i,true),long=i=>view.getUint32(i,true)
+  const decoder=new TextDecoder(),files=new Map()
+  let end=data.length-22,budget=24000000
+  while(end>=0&&end>=data.length-65557&&long(end)!==0x06054b50)end--
+  streakCheck(end>=0&&long(end)===0x06054b50&&word(end+10)<=500)
+  let pos=long(end+16)
+  for(let i=0;i<word(end+10);i++){
+    streakCheck(long(pos)===0x02014b50)
+    const path=decoder.decode(data.subarray(pos+46,pos+46+word(pos+28)))
+    files.set(path,pos)
+    pos+=46+word(pos+28)+word(pos+30)+word(pos+32)
+  }
+  return async(path,optional=false)=>{
+    const p=files.get(path)
+    if(optional&&p===undefined)return null
+    streakCheck(p!==undefined)
+    const local=long(p+42),method=word(p+10),size=long(p+24)
+    const start=local+30+word(local+26)+word(local+28),stop=start+long(p+20)
+    budget-=size
+    streakCheck(budget>=0&&long(local)===0x04034b50&&stop<=data.length&&[0,8].includes(method))
+    let bytes=data.subarray(start,stop)
+    if(method===8){
+      const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader()
+      bytes=new Uint8Array(size)
+      let offset=0
+      while(true){
+        const {done,value}=await reader.read()
+        if(done)break
+        if(offset+value.length>size){await reader.cancel();streakCheck(false)}
+        bytes.set(value,offset)
+        offset+=value.length
+      }
+      streakCheck(offset===size)
+    }
+    streakCheck(bytes.length===size&&workbookCRC(bytes)===long(p+16))
+    const text=decoder.decode(bytes)
+    streakCheck(!/<!DOCTYPE/i.test(text))
+    const doc=new DOMParser().parseFromString(text,'application/xml')
+    streakCheck(!doc.querySelector('parsererror'))
+    return doc
+  }
+}
+const streakNodes=(node,name)=>node?Array.from(node.getElementsByTagNameNS('*',name)):[]
+const streakText=node=>streakNodes(node,'t').map(t=>t.textContent).join('').replace(/_x000D_\n/gi,'\n')
+const streakAttr=(node,key)=>node?.getAttribute(key)||''
+function streakPairName(x){
+  if(x.name==='Victor (Academy) & Urshifu')return x.name+' ('+x.type+')'
+  return x.species||x.name||x.key
+}
+// Excel may encode the same solid fill as RGB, a theme accent or an indexed color.
+async function streakFillColors(styles,book,part){
+  const attr=streakAttr,all=streakNodes
+  const palette=all(all(styles,'indexedColors')[0],'rgbColor').map(c=>attr(c,'rgb'))
+  const defaults='000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 000000 FFFFFF FF0000 00FF00 0000FF FFFF00 FF00FF 00FFFF 800000 008000 000080 808000 800080 008080 C0C0C0 808080 9999FF 993366 FFFFCC CCFFFF 660066 FF8080 0066CC CCCCFF 000080 FF00FF FFFF00 00FFFF 800080 800000 008080 0000FF 00CCFF CCFFFF CCFFCC FFFF99 99CCFF FF99CC CC99FF FFCC99 3366FF 33CCCC 99CC00 FFCC00 FF9900 FF6600 666699 969696 003366 339966 003300 333300 993300 993366 333399 333333'.split(' ')
+  const theme=[...book.values()].find(r=>attr(r,'Type').endsWith('/theme'))
+  const path=theme?new URL(attr(theme,'Target'),'https://local/xl/').pathname.slice(1):'xl/theme/theme1.xml'
+  const scheme=all(await part(path,true),'clrScheme')[0]
+  const themeColors=['lt1','dk1','lt2','dk2','accent1','accent2','accent3','accent4','accent5','accent6','hlink','folHlink'].map(name=>{
+    const color=all(scheme,name)[0]?.firstElementChild
+    return attr(color,'lastClr')||attr(color,'val')
+  })
+  return all(styles,'fill').map(fill=>{
+    const pattern=all(fill,'patternFill')[0],kind=attr(pattern,'patternType')
+    if(kind==='none'||(pattern&&!kind))return ''
+    if(kind!=='solid')return 'unsupported'
+    const fg=all(pattern,'fgColor')[0]
+    let rgb=attr(fg,'rgb')
+    if(attr(fg,'theme'))rgb=themeColors[Number(attr(fg,'theme'))]
+    if(attr(fg,'indexed')){
+      const i=Number(attr(fg,'indexed'))
+      rgb=palette[i]||defaults[i]
+    }
+    // Tint preserves hue except at the endpoints.
+    if(Number(attr(fg,'tint'))===1)return 'FFFFFF'
+    if(Number(attr(fg,'tint'))===-1)return '000000'
+    return /^[a-f0-9]{6}([a-f0-9]{2})?$/i.test(rgb||'')?rgb.slice(-6).toUpperCase():'unsupported'
+  })
+}
+const streakGreen='146044'
+async function readStreak(file){
+  await catalogReady
+  const part=await streakArchive(file)
+  const attr=streakAttr,all=streakNodes
+  const id=node=>node.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')
+  const relations=async path=>new Map(all(await part(path,true),'Relationship').map(r=>[attr(r,'Id'),r]))
+  const book=await relations('xl/_rels/workbook.xml.rels')
+  const sheets=all(await part('xl/workbook.xml'),'sheet')
+  function sheetPath(name){
+    const node=sheets.find(s=>attr(s,'name')===name)
+    streakCheck(node,'Keep the Streak and Pair IDs tabs in the exported workbook.')
+    return new URL(attr(book.get(id(node)),'Target'),'https://local/xl/').pathname.slice(1)
+  }
+  const path=sheetPath('Streak'),sheet=await part(path)
+  const rels=await relations(path.replace(/([^/]+)$/,'_rels/$1.rels'))
+  const strings=all(await part('xl/sharedStrings.xml',true),'si').map(streakText)
+  const styles=await part('xl/styles.xml')
+  const fills=await streakFillColors(styles,book,part)
+  const colors=all(all(styles,'cellXfs')[0],'xf').map(x=>fills[Number(attr(x,'fillId'))])
+  function rows(doc){
+    return all(doc,'row').map(row=>{
+      const cells={number:attr(row,'r')}
+      for(const c of all(row,'c')){
+        const address=attr(c,'r'),col=address.replace(/[0-9]+$/,'')
+        const type=attr(c,'t'),v=all(c,'v')[0]?.textContent||''
+        const value=type==='s'?strings[Number(v)]:type==='inlineStr'?streakText(c):v
+        streakCheck(typeof value==='string')
+        cells[col]={address,value:value.trim(),color:colors[Number(attr(c,'s'))]??'unsupported',formula:all(c,'f')[0]?.textContent}
+      }
+      return cells
+    })
+  }
+  const meta=rows(await part(sheetPath('Pair IDs')))
+  streakCheck(meta[0]?.A?.value==='Companion streak 1')
+  const legacyIds=new Set(meta.slice(1).map(row=>row.B?.value))
+  const links=new Map(),notes=new Map()
+  for(const link of all(sheet,'hyperlink')){
+    // Calc and Excel can store the URL fragment separately from the external link.
+    const url=attr(rels.get(id(link)),'Target'),location=attr(link,'location')
+    links.set(attr(link,'ref'),url+(location&&!url.includes('#')?'#'+location:''))
+  }
+  for(const r of rels.values()){
+    if(!attr(r,'Type').endsWith('/comments'))continue
+    const comments=await part(new URL(attr(r,'Target'),'https://local/'+path).pathname.slice(1))
+    for(const c of all(comments,'comment'))notes.set(attr(c,'ref'),streakText(c))
+  }
+  const names=new Map(),taken=new Set()
+  const normalize=s=>s.trim().replace(/\s+/g,' ').toLowerCase()
+  for(const x of byKey.values()){
+    const key=normalize(streakPairName(x))
+    if(!names.has(key))names.set(key,[])
+    names.get(key).push(x)
+  }
+  function member(cell,t){
+    const [name,...rest]=cell.value.split(/\r?\n/),investment=rest.join(' ').trim()
+    const choices=(names.get(normalize(name))||[]).filter(x=>!x.species||normalize(x.role)===normalize(investment))
+    let x=choices.length===1?choices[0]:null
+    if(normalize(name)==='victor (academy) & urshifu'){
+      const variants=[...byKey.values()].filter(v=>normalize(v.name||'')===normalize(name)&&legacyIds.has(v.key))
+      streakCheck(variants.length===1,cell.address+' needs (Dark) or (Water) after Urshifu.')
+      x=variants[0]
+    }
+    streakCheck(x,cell.address+' needs a known pair name. Include the role below an Eggmon.')
+    streakCheck(!taken.has(allocationId(x)),cell.address+' repeats a sync pair or Eggmon family.')
+    taken.add(allocationId(x))
+    if(!x.species){
+      const m=/^(5\+[1-5]|10|[1-9]|\?)?(?:\s*(EX))?(?:\s*(R))?$/i.exec(investment)
+      streakCheck(m,cell.address+' needs a move level from 1 to 10, optionally followed by EX and R.')
+      const level=m[1]?.includes('+')?String(5+Number(m[1][2])):m[1]==='?'?'':m[1]||''
+      t.members[x.key]={level,ex:!!m[2],exr:!!m[3]}
+    }
+    return x.key
+  }
+  function readLink(cell){
+    if(!cell)return ''
+    const formula=cell.formula?.match(/^HYPERLINK\s*\(\s*"([^"]+)"/i)
+    const url=formula?.[1]||(validTeamLink(cell.value)?cell.value:links.get(cell.address))
+    if(!url&&!cell.value&&!cell.formula)return ''
+    streakCheck(validTeamLink(url||'')&&!new URL(url).username&&!new URL(url).password,cell.address+' needs an HTTP or HTTPS link.')
+    return url
+  }
+  const data=rows(sheet),teams=[],arenas=[],columns=['ABCDE','FGHIJ','KLMNO']
+  let current=[]
+  for(let i=2;i<data.length;i++){
+    const row=data[i]
+    if(data[i+2]?.A?.value==='Target 1'){
+      current=columns.map(cols=>{
+        const boss=row[cols[0]]?.value.replace(/\s+(?:\d+\s*\/\s*\d+|·\s*\d+ cleared at export)$/,'')||''
+        if(!boss)return ''
+        streakCheck((bosses.includes(boss)||boss==='Unassigned')&&!arenas.includes(boss),'Check the arena name at '+row[cols[0]].address+'.')
+        arenas.push(boss)
+        return boss
+      })
+      i+=2
+      continue
+    }
+    columns.forEach((cols,j)=>{
+      const cells=[...cols].map(c=>row[c]),pairs=cells.slice(0,3).filter(c=>c?.value)
+      if(!pairs.length){
+        streakCheck(!cells.some(c=>c?.value),'Remove stray links on empty teams or add a pair.')
+        return
+      }
+      const boss=current[j]
+      streakCheck(boss,'Missing arena above '+pairs[0].address+'.')
+      const color=pairs[0].color||''
+      const [r,g,b]=color.match(/../g)?.map(v=>parseInt(v,16))||[]
+      const green=color!=='unsupported'&&g>r&&g>b
+      streakCheck(green||!color||color==='FFFFFF',pairs[0].address+' needs a green fill for cleared or no fill for planned.')
+      const t={boss,targets:[1,2,3],members:{},status:green?2:1,Grids:readLink(cells[3]),Reference:readLink(cells[4]),
+        note:[...cols].map(col=>notes.get(col+row.number)).filter(Boolean).join('\n')}
+      t.keys=cells.slice(0,3).map(c=>c?.value?member(c,t):null)
+      teams.push(t)
+    })
+  }
+  streakCheck(teams.length,'No teams found. Keep the exported arena and target headers.')
+  const original=['B','C','D'].map(col=>meta[0][col]?.value)
+  const assigned=original.filter(b=>b!=='Unassigned')
+  const rotation=validRotation(original)&&assigned.every((b,i)=>arenas[i]===b)?original:arenas.slice(0,3)
+  while(rotation.length<3)rotation.push('Unassigned')
+  const player=data[0].K?.value.match(/^Trainer\s*·\s*(.+)$/)?.[1]||''
+  return {teams:snapshotBattles(teams,streakCheck),rotation,defaultTargets:[1,2,3],player,
+    gauntletTitle:data[0].A?.value.slice(0,60)||'Imported streak'}
+}
+async function importStreak(event){
+  const file=event.target.files[0]
+  event.target.value=''
+  if(!file)return
+  try{
+    const {teams,rotation,gauntletTitle}=await readStreak(file)
+    const count=teams.filter(t=>t.status===2).length
+    if(!await ask('Replace your active streak and drafts with '+count+' cleared and '+(teams.length-count)+' planned teams? Your roster, Saved Teams and History will stay unchanged.','Import streak'))return
+    const next={...state,teams,rotation,gauntletTitle,archiveId:null,teamSort:'added',completedLast:false,reverseTeams:false}
+    if(!restorePlan(next,'streak import'))return
+    state=next
+    newTeams={}
+    active=0
+    listOverrides.clear()
+    localStorage.removeItem(recoveryKey('undo'))
+    setup();switchTab(tab)
+    confirmationNotice('Streak imported.')
+  }catch(error){notify(streakError(error))}
+}
+function streakWorkbook(entry,player){
+  const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+  const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+  const pkg='http://schemas.openxmlformats.org/package/2006'
+  const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.'
+  const xml=value=>esc(String(value).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,''))
+  const relationships=items=>'<Relationships xmlns="'+pkg+'/relationships">'+items.map(([type,path],i)=>
+    '<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/'+type+'" Target="'+xml(path)+'"'+
+    (type==='hyperlink'?' TargetMode="External"':'')+'/>').join('')+'</Relationships>'
+
+  const fonts=[],fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],formats=[]
+  function register(items,item){
+    const i=items.indexOf(item)
+    return i<0?items.push(item)-1:i
+  }
+  function style(bg,color='193C39',align='center',bold=false,size=10,link=false){
+    const font=register(fonts,'<font>'+(bold?'<b/>':'')+(link?'<u/>':'')+'<sz val="'+size+'"/><color rgb="FF'+color+'"/><name val="Calibri"/></font>')
+    const fill=bg?register(fills,'<fill><patternFill patternType="solid"><fgColor rgb="FF'+bg+'"/><bgColor indexed="64"/></patternFill></fill>'):0
+    return register(formats,'<xf numFmtId="0" fontId="'+font+'" fillId="'+fill+'" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1">'+
+      '<alignment horizontal="'+align+'" vertical="center" wrapText="1"'+(align==='left'?' indent="1"':'')+'/></xf>')
+  }
+  style(null,'193C39','general',false,11)
+  const navy='123B40',white='FFFFFF'
+  const heading=style(navy,white,'left',true,16),byline=style(navy,'BFEAE0','left',true,11)
+  const header=style('28535A',white,'center',true),blank=style('F4F7F8')
+  const colors=['147563','395D9B','815388'],tints=['D3EEE6','DDE9FB','F2E2F5']
+  const rows=[],merges=[],links=[],external=[],notes=[],ids=[['Companion streak 1',...entry.rotation]]
+  const ref=(col,row)=>String.fromCharCode(65+col)+row
+  function row(height,cells){
+    const n=rows.length+1
+    let column=0
+    const body=cells.map(([value,fmt,span=1,investment,formula])=>{
+      const addr=ref(column,n)
+      column+=span
+      if(span>1)merges.push(addr+':'+ref(column-1,n))
+      const start='<c r="'+addr+'" s="'+fmt+'"'
+      if(formula)return start+' t="str"><f>'+xml(formula)+'</f><v>'+xml(value)+'</v></c>'
+      if(!value)return start+'/>'
+      // Rich text keeps the pair and its investment together when a sheet is shared.
+      const text=investment?
+        '<r><rPr><b/><sz val="10"/></rPr><t>'+xml(value)+'</t></r>'+
+        '<r><rPr><sz val="9"/></rPr><t xml:space="preserve">&#10;'+xml(investment)+'</t></r>':
+        '<t xml:space="preserve">'+xml(value)+'</t>'
+      return start+' t="inlineStr"><is>'+text+'</is></c>'
+    }).join('')
+    rows.push('<row r="'+n+'" ht="'+height+'" customHeight="1">'+body+'</row>')
+  }
+  const arenas=[...new Set([...entry.rotation.filter(b=>b!=='Unassigned'),...entry.teams.map(t=>t.boss)])]
+  const groups=arenas.map(boss=>{
+    const teams=entry.teams.filter(t=>t.boss===boss)
+    const cleared=teams.filter(t=>t.status===2)
+    const sizes=targets.map(size=>teams.filter(t=>t.keys.filter(Boolean).length===size).length)
+    return {boss,teams:cleared.concat(teams.filter(t=>t.status!==2)),done:cleared.length,sizes}
+  })
+  const done=groups.reduce((n,g)=>n+g.done,0)
+  // Count occupied target cells, including rows with gaps. Standard formulas cannot read fills.
+  const bands=[]
+  let first=6
+  for(let start=0;start<groups.length;start+=3){
+    const blocks=groups.slice(start,start+3)
+    const depth=Math.max(...blocks.map(g=>g.teams.length))
+    const end=start+3<groups.length?first+depth-1:Math.max(first+depth+500,2000)
+    const counts=blocks.map((_,i)=>{
+      const occupied=[0,1,2].map(offset=>{
+        const col=5*i+offset
+        return '('+ref(col,first)+':'+ref(col,end)+'<>"")'
+      }).join('+')
+      return test=>'SUMPRODUCT(--(('+occupied+')'+test+'))'
+    })
+    bands.push({blocks,counts})
+    first+=depth+3
+  }
+  const total=bands.flatMap(b=>b.counts.map(count=>count('>0'))).join('+')
+  const snapshot='   ·   At export: '+done+' cleared, '+(entry.teams.length-done)+' planned'
+  row(34,[[entry.gauntletTitle,heading,5],
+    [entry.teams.length+' total'+snapshot,style(navy,white,'center',true,12),5,null,'('+total+')&" total'+snapshot+'"'],
+    [player?'Trainer   ·   '+player:'Legendary Gauntlet',byline,5]])
+  const legend=style('EDF5F4',navy)
+  row(21,[['Green = cleared     ·     No fill = planned     ·     Notes on Video or Grids',legend,5],
+    ['5+2 = move level 5 with Superawakening 2     ·     EX R = EX Role unlocked',legend,5],
+    ['Counts by size include all teams. Copy formatting to change status.',legend,5]])
+
+  for(const {blocks,counts} of bands){
+    row(27,blocks.map(({boss,done},i)=>[boss+'     ·     '+done+' cleared at export',style(colors[i],white,'center',true,13),5]))
+    row(22,blocks.map(({teams,sizes},i)=>{
+      const labels=[' total   ·   ',' solo   ·   ',' duo   ·   ',' trio']
+      const values=[teams.length,...sizes]
+      const formula=labels.map((label,j)=>counts[i](j?'='+j:'>0')+'&"'+label+'"').join('&')
+      return [labels.map((label,j)=>values[j]+label).join(''),style(tints[i],navy,'center',true),5,null,formula]
+    }))
+    row(22,blocks.flatMap(()=>['Target 1','Target 2','Target 3','Grids','Video'].map(v=>[v,header])))
+    const depth=Math.max(...blocks.map(g=>g.teams.length))
+    for(let index=0;index<depth;index++){
+      const cells=[],n=rows.length+1
+      let lines=2
+      for(const {teams} of blocks){
+        const t=teams[index]
+        if(!t){
+          for(let i=0;i<5;i++)cells.push(['',blank])
+          continue
+        }
+        const cleared=t.status===2,bg=cleared?streakGreen:null
+        const center=style(bg,cleared?white:'193C39')
+        for(const rank of targets){
+          const key=t.keys[t.targets.indexOf(rank)],x=byKey.get(key)
+          if(!key){cells.push(['',center]);continue}
+          const m=t.members[key]||{},level=Number(m.level)
+          const move=level>5?'5+'+(level-5):level||'?'
+          const investment=x?.species?x.role:[move,m.ex?'EX':'',m.exr?'R':''].filter(Boolean).join(' ')
+          const name=x?streakPairName(x):key
+          lines=Math.max(lines,1+Math.ceil(name.length/17))
+          cells.push([name,center,1,investment])
+        }
+        if(t.note?.trim())notes.push({col:cells.length+(validTeamLink(t.Reference||"")?1:0),row:n,text:t.note})
+        for(const field of linkNames){
+          const url=t[field]||''
+          if(!validTeamLink(url)){cells.push([url,center]);continue}
+          const id=external.push(['hyperlink',url])
+          links.push('<hyperlink ref="'+ref(cells.length,n)+'" r:id="rId'+id+'"/>')
+          cells.push([teamLinkLabel(t,field),style(bg,cleared?white:'145F93','center',true,10,true)])
+        }
+      }
+      row(lines*15+9,cells)
+    }
+  }
+
+  // Excel stores plain cell notes in a comments part with a legacy shape per note.
+  const noteParts={}
+  let drawing='',noteTypes=''
+  if(notes.length){
+    external.push(['comments','../comments1.xml'],['vmlDrawing','../drawings/vmlDrawing1.vml'])
+    drawing='<legacyDrawing r:id="rId'+external.length+'"/>'
+    noteTypes='<Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>'+
+      '<Override PartName="/xl/comments1.xml" ContentType="'+mime+'comments+xml"/>'
+    noteParts['xl/comments1.xml']='<comments xmlns="'+ns+'"><authors><author>Gauntlet Companion</author></authors><commentList>'+
+      notes.map(note=>'<comment ref="'+ref(note.col,note.row)+'" authorId="0"><text><t xml:space="preserve">'+xml(note.text)+'</t></text></comment>').join('')+
+      '</commentList></comments>'
+    noteParts['xl/drawings/vmlDrawing1.vml']='<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">'+
+      '<v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>'+
+      notes.map(({col,row,text},i)=>{
+        const height=Math.min(360,Math.max(72,18*(text.split('\n').length+Math.ceil(text.length/40))))
+        return '<v:shape id="_x0000_s'+(1025+i)+'" type="#_x0000_t202" style="position:absolute;margin-left:60pt;margin-top:2pt;width:240pt;height:'+height+'pt;visibility:hidden" fillcolor="#ffffe1" o:insetmode="auto">'+
+          '<v:textbox><div style="text-align:left"/></v:textbox><x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:AutoFill>False</x:AutoFill>'+
+          '<x:Row>'+(row-1)+'</x:Row><x:Column>'+col+'</x:Column></x:ClientData></v:shape>'
+      }).join('')+'</xml>'
+  }
+  const widths=Array.from({length:3},()=>[22,22,22,8,8]).flat()
+  const cols=widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')
+  const frozen=groups.length<=3?5:2
+  const sheet='<worksheet xmlns="'+ns+'" xmlns:r="'+rel+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:O'+rows.length+'"/>'+
+    '<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="'+frozen+'" topLeftCell="A'+(frozen+1)+'" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
+    '<cols>'+cols+'</cols><sheetData>'+rows.join('')+'</sheetData><mergeCells count="'+merges.length+'">'+merges.map(m=>'<mergeCell ref="'+m+'"/>').join('')+
+    '</mergeCells>'+(links.length?'<hyperlinks>'+links.join('')+'</hyperlinks>':'')+
+    '<pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>'+
+    '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'+drawing+'</worksheet>'
+  const group=(tag,items)=>'<'+tag+' count="'+items.length+'">'+items.join('')+'</'+tag+'>'
+  const styles='<styleSheet xmlns="'+ns+'">'+group('fonts',fonts)+group('fills',fills)+group('borders',['<border/>'])+
+    group('cellStyleXfs',['<xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>'])+group('cellXfs',formats)+
+    group('cellStyles',['<cellStyle name="Normal" xfId="0" builtinId="0"/>'])+'</styleSheet>'
+  const pairIds='<worksheet xmlns="'+ns+'"><sheetData>'+ids.map((values,i)=>
+    '<row r="'+(i+1)+'">'+values.map((v,j)=>'<c r="'+ref(j,i+1)+'" t="inlineStr"><is><t>'+xml(v)+'</t></is></c>').join('')+'</row>'
+  ).join('')+'</sheetData></worksheet>'
+  return workbookZip({
+    'xl/worksheets/sheet2.xml':pairIds,
+    ...noteParts,
+    '[Content_Types].xml':'<Types xmlns="'+pkg+'/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+      '<Default Extension="xml" ContentType="application/xml"/>'+noteTypes+'<Override PartName="/xl/workbook.xml" ContentType="'+mime+'sheet.main+xml"/>'+
+      '<Override PartName="/xl/styles.xml" ContentType="'+mime+'styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+mime+'worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="'+mime+'worksheet+xml"/></Types>',
+    '_rels/.rels':relationships([['officeDocument','xl/workbook.xml']]),
+    'xl/workbook.xml':'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><sheets><sheet name="Streak" sheetId="1" r:id="rId1"/><sheet name="Pair IDs" sheetId="2" state="hidden" r:id="rId3"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':relationships([['worksheet','worksheets/sheet1.xml'],['styles','styles.xml'],['worksheet','worksheets/sheet2.xml']]),
+    'xl/styles.xml':styles,
+    'xl/worksheets/sheet1.xml':sheet,
+    'xl/worksheets/_rels/sheet1.xml.rels':relationships(external)
+  })
+}
+function shareStreak(entry=currentSnapshot()){
+  if(!entry)return notify('Add a team before sharing.')
+  const filename=entry.gauntletTitle.replace(/[^\p{L}\p{N} ._-]/gu,'_').trim()||'Gauntlet'
+  download('xlsx',streakWorkbook(entry,entry.player??state.playerName),filename+'-Streak')
+}
+
 function exportStreak(){
   const entries=state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length})).filter(e=>e.size).sort(compareTeams)
-  const arenas=[...new Set(state.rotation)].filter(b=>b!=='Unassigned')
-  if(!entries.some(e=>arenas.includes(e.t.boss)))return openEditor('<h2>Export streak PNG</h2><p>Add a team to the current rotation first.</p>')
+  const arenas=[...new Set([...state.rotation.filter(b=>b!=='Unassigned'),...entries.map(e=>e.t.boss)])]
+  if(!entries.length)return openEditor('<h2>Export streak PNG</h2><p>Add a team first.</p>')
   openEditor('<h2>Export streak PNG</h2>'+
     '<p><label><input type="checkbox" id="pngDone"> Completed teams only</label></p>'+
-    '<div hidden><label>Number of images <select id="pngCount"></select></label></div>'+
+    '<div hidden><label>Images per arena group <select id="pngCount"></select></label></div>'+
     '<div id="pngPages" class="recovery"></div><div id="pngResult" aria-live="polite"></div>')
   const count=$('#pngCount'),done=$('#pngDone'),nav=$('#pngPages'),result=$('#pngResult')
   let generation=0,url
@@ -5086,17 +5541,24 @@ function exportStreak(){
       count.replaceChildren(...Array.from({length:maximum},(_,i)=>new Option(i+1,i+1)))
       count.value=selected
     }
-    const pages=Number(count.value)
+    // Keep portraits readable by paging extra arenas in groups of three.
+    nav.replaceChildren()
+    if(!busiest){result.textContent='No completed teams.';return}
+    const pageList=[]
+    for(let i=0;i<groups.length;i+=3){
+      const band=groups.slice(i,i+3)
+      const splits=Math.min(Number(count.value),Math.max(...band.map(c=>c.teams.length)))
+      for(let segment=0;segment<splits;segment++)pageList.push({band,splits,segment})
+    }
+    const pages=pageList.length,{band,splits,segment}=pageList[part]
     // Give earlier pages one extra team when an arena doesn't divide evenly.
-    const columns=groups.map(c=>{
-      const size=Math.floor(c.teams.length/pages),extra=c.teams.length%pages
-      const start=part*size+Math.min(part,extra)
-      const slice=c.teams.slice(start,start+size+(part<extra?1:0))
-      const across=Math.max(1,Math.min(4,Math.ceil(c.teams.length/(pages*25))))
+    const columns=band.map(c=>{
+      const size=Math.floor(c.teams.length/splits),extra=c.teams.length%splits
+      const start=segment*size+Math.min(segment,extra)
+      const slice=c.teams.slice(start,start+size+(segment<extra?1:0))
+      const across=Math.max(1,Math.min(4,Math.ceil(c.teams.length/(splits*25))))
       return {...c,slice,across}
     })
-    nav.replaceChildren()
-    if(!busiest){result.textContent='No completed teams in this rotation.';return}
     if(pages>1){
       nav.innerHTML='<button>Previous</button> '+(part+1)+' / '+pages+' <button>Next</button>'
       nav.firstChild.disabled=part===0
@@ -5131,17 +5593,13 @@ function exportPlan(){
   setup()
   writePlanCSV(state)
 }
-function writePlanCSV(plan,filename){
+function writePlanCSV(plan){
   const rows=[backupHeader]
   function addTeam(t,kind){
-    if(filename){
-      t={...t}
-      compactTargets(t)
-    }
     const names=targets.map(rank=>{
       const key=t.keys[t.targets.indexOf(rank)],x=byKey.get(key)
       if(!x)return key||''
-      const m=t.members[key]||{},v=plan.roster?.[key]||(!filename?ratingFor(x):null),level=x.species?null:m.level||v?.level
+      const m=t.members[key]||{},v=plan.roster?.[key]||ratingFor(x),level=x.species?null:m.level||v?.level
       return x.name+(level?' '+levelLabel(level):'')+((m.ex??(v?.stars===6))?' EX':'')+((m.exr??v?.role)?' EXR':'')
     })
     rows.push([t.boss,statusLabel(t),...names,t.Grids||'',t.Reference||'',t.note||'',kind,t.title||'','',JSON.stringify(t)])
@@ -5158,21 +5616,23 @@ function writePlanCSV(plan,filename){
   for(const key of Object.keys(plan.eggRoster||{}))add('Eggmon',byKey.get(key)?.name||key,'',{key})
   for(const card of plan.extraCards||[])add('Catalog pair',card.trainerName,card.pokemonName,card)
   add('Backup','Gauntlet Companion','',{
-    version:3,purpose:filename?'teams':'backup',gauntletTitle:plan.gauntletTitle||'',rotation:plan.rotation,defaultTargets:filename?[1,2,3]:plan.defaultTargets,
-    ...(!filename&&{hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],
+    version:3,purpose:'backup',gauntletTitle:plan.gauntletTitle||'',rotation:plan.rotation,defaultTargets:plan.defaultTargets,
+    hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],
     ignoreSoloInvestment:!!plan.ignoreSoloInvestment,
     collapsedLists:plan.collapsedLists||{},collapseTeams:plan.collapseTeams!==false,
-    teamSort:plan.teamSort||'added',reverseTeams:!!plan.reverseTeams,completedLast:!!plan.completedLast,skippedSolos:plan.skippedSolos||[]}),
+    teamSort:plan.teamSort||'added',reverseTeams:!!plan.reverseTeams,completedLast:!!plan.completedLast,skippedSolos:plan.skippedSolos||[],
     roster:plan.roster!=null,eggRoster:plan.eggRoster!=null,records:rows.length-1
   })
   const quote=value=>'"'+String(value).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
   const data=rows.map(row=>row.map(quote).join(',')).join('\r\n')
   const name=(plan.playerName||'').replace(/[\\/:*?"|]/g,'_').replace(/^\.+/,'_')
-  download('csv','\uFEFF'+data,filename||(name?name+"'s-Gauntlet-Plan":undefined))
+  download('csv','\uFEFF'+data,(name?name+"'s-Gauntlet-Plan":undefined))
 }
 function download(ext,data,name='gauntlet-plan'){
   const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob([data],{type:ext==='csv'?'text/csv;charset=utf-8':'application/json'}))
+  const type=ext==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+    ext==='csv'?'text/csv;charset=utf-8':'application/json'
+  link.href=URL.createObjectURL(new Blob([data],{type}))
   link.download=name+'.'+ext;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
 }
 
@@ -5315,7 +5775,7 @@ async function restore(event){
     const full=!text.startsWith('{')
     await catalogReady
     const plan=full?readBackupCSV(text,check):JSON.parse(text)
-    if(full&&plan.teamsOnly)return notify('This CSV contains teams only. Open it in Saved Teams → View Shared or History → Import teams CSV. Your data is unchanged.')
+    if(full&&plan.teamsOnly)return notify('Choose a full backup CSV. This file contains teams only. Your data is unchanged.')
     check((full||(plan.version===1&&validRotation(plan.rotation)))&&Array.isArray(plan.teams))
     const index=new Map(byKey)
     if(full){
