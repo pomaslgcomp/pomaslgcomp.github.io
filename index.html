@@ -434,6 +434,8 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 #confirmation{width:min(420px,92vw);overflow-wrap:anywhere}
 #confirmation.deleting{border:2px solid var(--danger);box-shadow:0 8px 28px #0005}
 #confirmation p{margin-top:0}
+#savedUsage{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+#unplannedOnly{width:19px;height:19px;margin:0;accent-color:var(--link)}
 
 #hero{text-align:center}
 #sections,#subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
@@ -2106,6 +2108,7 @@ function rememberView(){
 function switchTab(i){
   if(tab===5&&i!==5)pauseGauge()
   $('#libraryFilters')?.remove()
+  $('#savedUsage')?.remove()
   tab=i
   const community=communityViews.includes(i)
   if(community)communityTab=i
@@ -2877,7 +2880,10 @@ function displaySaved(container,search,into){
   const hidden=hiddenControls(container,'hiddenTeams','teams',()=>displaySaved(container,search,into))
   const arena=$(into?'#loadFilters':'#libraryFilters').value
   const terms=communityText(search.value.trim()).split(/\s+/).filter(Boolean)
+  const taken=assignments(into)
+  const unplanned=!into&&$('#unplannedOnly').checked
   const rows=state.library.filter(t=>{
+    if(unplanned&&t.keys.some(key=>key&&taken.has(allocationId(byKey.get(key)))))return false
     if(arena==='rotation'?!state.rotation.includes(t.boss):arena&&arena!==t.boss)return false
     if(hidden.ids.size&&hidden.ids.has(savedId(t)))return false
     if(!terms.length)return true
@@ -2886,14 +2892,13 @@ function displaySaved(container,search,into){
   })
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   // Keep the mounted depth on edit, hide or delete, but reset it on a new search.
-  const filter=JSON.stringify([arena,terms])
+  const filter=JSON.stringify([arena,terms,unplanned])
   const depth=container.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0
   container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
   hidden.mount()
   const bind=foldControls(container,into?'load':'saved')
   container.querySelector('.foldControl').dataset.filter=filter
-  const taken=assignments(into)
   mountSavedRows(container,rows,(card,t)=>{
     if(!into)card.classList.add('myTeam','teamCard')
     foldTeam(bind,card,t,el=>{
@@ -2980,6 +2985,7 @@ function selectLibrary(shared){
   viewingShared=shared
   rememberView()
   $('#libraryFilters')?.remove()
+  $('#savedUsage')?.remove()
   $('#search').value=''
   render()
 }
@@ -3069,6 +3075,13 @@ function savedTeams(){
   const refresh=()=>displaySaved($('#list'),$('#search'))
   if(!$('#libraryFilters')){
     $('#tools').insertAdjacentHTML('beforeend','<select id="libraryFilters" aria-label="Filter saved teams by arena"></select>')
+    $('#tools').insertAdjacentHTML('beforeend','<label id="savedUsage"><input type="checkbox" id="unplannedOnly"> Unplanned only</label>')
+    const filter=$('#unplannedOnly')
+    try{filter.checked=sessionStorage.getItem('savedUnplanned')==='1'}catch{}
+    filter.onchange=()=>{
+      try{sessionStorage.setItem('savedUnplanned',filter.checked?'1':'0')}catch{}
+      refresh()
+    }
     arenaFilters($('#libraryFilters'),refresh)
   }else refresh()
 }
