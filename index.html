@@ -463,9 +463,11 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 #libraryFilters,#loadFilters{max-width:100%;min-height:42px}
 #loadFilters{width:100%;margin-left:0}
 @media(max-width:500px){#tools #libraryFilters,#loadFilters{width:100%;flex-basis:100%;font-size:16px}}
-#confirmation{width:min(420px,92vw);overflow-wrap:anywhere}
+#confirmation{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;width:min(420px,92vw);overflow-wrap:anywhere}
 #confirmation.deleting{border:2px solid var(--danger);box-shadow:0 8px 28px #0005}
-#confirmation p{margin-top:0}
+#confirmation[open]{display:flex;flex-direction:column}
+#confirmation p{margin-top:0;overflow-y:auto;overscroll-behavior:contain}
+#confirmation .orderActions{flex:none}
 
 #hero{text-align:center}
 #sections,#subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
@@ -1491,6 +1493,24 @@ $('#file').onchange=async e=>{
   }catch(err){notify(err.message)}
   finally{e.target.value=''}
 }
+// The keyboard can shrink and pan the visible area without resizing the layout viewport.
+function fitConfirmation(box){
+  const view=window.visualViewport
+  if(!view)return
+  function fit(){
+    box.style.left=(view.offsetLeft+view.width/2)+'px'
+    box.style.top=(view.offsetTop+view.height/2)+'px'
+    box.style.maxWidth=Math.max(0,view.width-24)+'px'
+    box.style.maxHeight=Math.max(0,view.height-24)+'px'
+  }
+  fit()
+  view.addEventListener('resize',fit)
+  view.addEventListener('scroll',fit)
+  box.addEventListener('close',()=>{
+    view.removeEventListener('resize',fit)
+    view.removeEventListener('scroll',fit)
+  },{once:true})
+}
 function ask(message,label,reset=false){
   const box=$('#confirmation')
   box.classList.toggle('deleting',reset||['Delete','Remove','Clear','Clear data'].includes(label))
@@ -1505,7 +1525,10 @@ function ask(message,label,reset=false){
     box.oncancel=()=>resolve(false)
     $('#cancelAction').onclick=()=>{box.close();resolve(false)}
     $('#acceptAction').onclick=()=>{box.close();resolve(true)}
+    fitConfirmation(box)
     box.showModal()
+    box.scrollTop=0
+    $('#question').scrollTop=0
   })
 }
 $('#forget').onclick=async()=>{
@@ -3112,19 +3135,25 @@ function displaySaved(container,search,into){
       el.querySelector('.hideSaved').onclick=()=>hidden.hide(savedId(t))
       el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
       el.querySelector('.deleteSaved').onclick=async()=>{
-        const restorePosition=preserveSavedPosition($('#confirmation'))
-        if(!await ask('Delete “'+t.title+'” from Saved Teams? Active teams will stay unchanged.','Delete'))return
-        const index=state.library.indexOf(t)
-        if(index<0)return
-        const identity=teamIdentity(t)
-        const count=state.library.filter(row=>teamIdentity(row)===identity).length
-        const library=state.library.slice()
-        library.splice(index,1)
-        const savedDeletion={team:t,index,count}
-        if(!restorePlan({...state,library},'saved team deletion','undo',{savedDeletion}))return
-        state.library=library
-        render()
-        restorePosition()
+        const y=scrollY
+        if(document.activeElement===search)search.blur()
+        const confirmed=await ask('Delete “'+t.title+'” from Saved Teams? Active teams will stay unchanged.','Delete')
+        try{
+          if(!confirmed)return
+          const index=state.library.indexOf(t)
+          if(index<0)return
+          const identity=teamIdentity(t)
+          const count=state.library.filter(row=>teamIdentity(row)===identity).length
+          const library=state.library.slice()
+          library.splice(index,1)
+          const savedDeletion={team:t,index,count}
+          if(!restorePlan({...state,library},'saved team deletion','undo',{savedDeletion}))return
+          state.library=library
+          render()
+        }finally{
+          // Restore once after closing, without fighting viewport changes while open.
+          if(tab===4&&!viewingShared&&scrollY!==y)window.scrollTo({top:y,behavior:'instant'})
+        }
       }
     })
   },depth)
@@ -5108,7 +5137,6 @@ function preserveSavedPosition(dialog){
     window.removeEventListener('scroll',lockBackground)
     if(!dialog.open)restore()
   },{once:true})
-  return restore
 }
 function openEditor(html){
   if(!modal.open&&tab===4&&!viewingShared)preserveSavedPosition(modal)
