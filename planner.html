@@ -2567,7 +2567,7 @@ function attachQuickLinks(el,edit){
     if(button)button.onclick=()=>{
       edit()
       const input=$('article .linkField input[id$="'+linkNames[i]+'"]')
-      input.focus();input.select()
+      input.focus({preventScroll:true});input.select()
     }
   })
 }
@@ -2767,6 +2767,9 @@ function portraitBox(rank,label,content,slot,remove='',usage){
   return '<span class="slotBox"><span class="slot"'+tint+' role="img" title="'+text+'" aria-label="'+text+'">'+
     '<span class="badge">'+rank+'</span>'+content+'</span></span>'
 }
+function savedInvestmentLabel(x,level,ex,role){
+  return [level?levelLabel(level):'Investment unavailable',ex?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
+}
 function savedUnits(t,shared=false,mode='view',taken){
   return '<div class="slots">'+t.targets.map((rank,j)=>{
     const key=t.keys[j],x=byKey.get(key),m=t.members[key]||{}
@@ -2777,7 +2780,7 @@ function savedUnits(t,shared=false,mode='view',taken){
     const rating=shared?{stars:m.ex?6:Number(x.data?.syncPairRarity)}:ratingFor(x)
     const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
     const investment=x.species?'Eggmon · '+x.role:
-      [level?levelLabel(level):'Investment unavailable',(m.ex??(rating?.stars===6))?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
+      savedInvestmentLabel(x,level,m.ex??(rating?.stars===6),role)
     return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating),mode==='view'?undefined:j,remove,taken?.get(allocationId(x)))
   }).join('')+'</div>'
 }
@@ -2882,7 +2885,7 @@ function foldTeam(bind,card,t,draw,summary=t.boss,scope=""){
     if(notes)notes.onclick=()=>{
       if(personal&&!t.note?.trim()){
         saveToLibrary(t,true)
-        $('#savedNote').focus()
+        $('#savedNote').focus({preventScroll:true})
         return
       }
       if(!card.closest('dialog'))return openEditor('<p class="note">'+esc(t.note)+'</p>')
@@ -2921,18 +2924,20 @@ function hiddenId(arena,keys){
 const savedId=t=>hiddenId(t.boss,t.keys)
 const duoUnitId=u=>u.anyAlcremie?'Player & Alcremie':u.key
 const duoId=g=>hiddenId(g.boss,g.versions[0].units.map(duoUnitId))
-function hiddenPortraits(keys,taken){
+function hiddenPortraits(keys,taken,members){
   return '<span class="hiddenPortraits">'+keys.filter(Boolean).map(key=>{
     const x=byKey.get(key)
     if(!x)return '<span class="missingPortrait">'+esc(key)+'</span>'
     const usage=taken.get(allocationId(x))
-    const name=esc(x.name+(usage?' · Already '+usage.toLowerCase():''))
+    const member=members?.[key]
+    const investment=member&&!x.species?savedInvestmentLabel(x,member.level,member.ex,member.exr):''
+    const name=esc(x.name+(investment?' · '+investment:'')+(usage?' · Already '+usage.toLowerCase():''))
     return '<span class="slot" role="img" title="'+name+'" aria-label="'+name+'"'+
-      (usage?' data-usage="'+usage+'"':'')+'>'+portrait(x,null,false)+'</span>'
+      (usage?' data-usage="'+usage+'"':'')+'>'+portrait(x,null,false,member?.ex)+'</span>'
   }).join('')+'</span>'
 }
-function hiddenRow(arena,keys,index,taken){
-  return '<div class="hiddenRow"><b>'+esc(arena)+'</b>'+hiddenPortraits(keys,taken)+
+function hiddenRow(arena,keys,index,taken,members){
+  return '<div class="hiddenRow"><b>'+esc(arena)+'</b>'+hiddenPortraits(keys,taken,members)+
     '<button data-unhide="'+index+'">Unhide</button></div>'
 }
 function hiddenDepth(container,label){
@@ -2977,16 +2982,18 @@ function hiddenList(container,label,ids,restore,depth,renderRows){
 // Adding a hidden row moves the visible cards below the panel. Restoring a
 // row should instead keep the remaining hidden rows at the same scroll offset.
 function refreshVisibility(container,refresh,hiding){
-  const panel=container.querySelector('.hiddenList[open]')
-  if(!panel)return refresh()
-  const before=panel.getBoundingClientRect()
-  const y=scrollY
+  // Replacing a long list can temporarily clamp its scroll offset to zero,
+  // even when the hidden section is collapsed. The load picker scrolls separately.
+  const scroller=container.closest('.pickerBody')||window
+  const offset=()=>scroller===window?scrollY:scroller.scrollTop
+  const y=offset()
+  const before=container.querySelector('.hiddenList')?.getBoundingClientRect()
+  const edge=scroller===window?0:scroller.getBoundingClientRect().top
   refresh()
-  const next=container.querySelector('.hiddenList[open]')
-  if(!next)return
-  const top=hiding&&before.top<0?
-    scrollY+next.getBoundingClientRect().bottom-before.bottom:y
-  window.scrollTo({top,behavior:'instant'})
+  const next=container.querySelector('.hiddenList')
+  const top=hiding&&next&&before?.top<edge?
+    offset()+next.getBoundingClientRect().bottom-before.bottom:y
+  scroller.scrollTo({top,behavior:'instant'})
 }
 function hiddenControls(container,field,label,refresh){
   const depth=hiddenDepth(container,label)
@@ -3082,7 +3089,8 @@ function displaySaved(container,search,into){
   hidden.mount(matchingIds,(body,ids,start)=>{
     body.insertAdjacentHTML('beforeend',ids.map((id,i)=>{
       const [arena,keys]=JSON.parse(id)
-      return hiddenRow(arena,hiddenTeams.get(id)?.keys||keys,start+i,taken)
+      const team=hiddenTeams.get(id)
+      return hiddenRow(arena,team?.keys||keys,start+i,taken,team?.members)
     }).join(''))
   })
   if(!into)controls.querySelector('.foldControl')?.remove()
@@ -5085,7 +5093,22 @@ function stopPairPicker(){
   stopPicker=null
 }
 modal.addEventListener('close',()=>{if(!modal.open)stopPairPicker()})
+function preserveSavedPosition(){
+  const y=scrollY
+  function restore(){
+    if(tab===4&&!viewingShared&&scrollY!==y)
+      window.scrollTo({top:y,behavior:'instant'})
+  }
+  // Native dialog focus and the mobile keyboard can scroll the document behind it.
+  function lockBackground(){if(modal.open)restore()}
+  window.addEventListener('scroll',lockBackground,{passive:true})
+  modal.addEventListener('close',()=>{
+    window.removeEventListener('scroll',lockBackground)
+    if(!modal.open)restore()
+  },{once:true})
+}
 function openEditor(html){
+  if(!modal.open&&tab===4&&!viewingShared)preserveSavedPosition()
   stopPairPicker()
   $('article').innerHTML=html
   if(!modal.open)modal.showModal()
