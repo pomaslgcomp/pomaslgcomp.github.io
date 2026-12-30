@@ -434,8 +434,6 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 #confirmation{width:min(420px,92vw);overflow-wrap:anywhere}
 #confirmation.deleting{border:2px solid var(--danger);box-shadow:0 8px 28px #0005}
 #confirmation p{margin-top:0}
-#savedUsage{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
-#unplannedOnly{width:19px;height:19px;margin:0;accent-color:var(--link)}
 
 #hero{text-align:center}
 #sections,#subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
@@ -662,10 +660,10 @@ dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
 .team .line{flex-wrap:wrap;gap:6px}
 .duo button:disabled{font-size:12px;color:var(--muted);cursor:default}
 #communityFilters:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
-#duoOptions{display:flex;align-items:center;gap:14px;flex-basis:100%;flex-wrap:wrap}
-#duoOptions label{min-height:34px;font-size:14px}
-#duoOptions input{margin:0;width:19px;height:19px;accent-color:#257346}
-@media(max-width:700px){#duoOptions{flex-direction:column;align-items:flex-start;gap:2px}}
+:is(#duoOptions,#savedUsage){display:flex;align-items:center;gap:14px;flex-basis:100%;flex-wrap:wrap}
+:is(#duoOptions,#savedUsage) label{min-height:34px;font-size:14px}
+:is(#duoOptions,#savedUsage) input{margin:0;width:19px;height:19px;accent-color:#257346}
+@media(max-width:700px){:is(#duoOptions,#savedUsage){flex-direction:column;align-items:flex-start;gap:2px}}
 #communityFilters label:not([hidden]){display:flex;align-items:center;gap:5px}
 @media(max-width:380px){#subtabs button{font-size:12px;overflow-wrap:anywhere}:is(.duo,.savedCard){padding:12px}}
 #shareDuo input[name=credit],#shareConsistency{display:block;width:100%;margin:0;padding:10px;border-radius:8px}
@@ -922,9 +920,9 @@ async function supplement(text){
 function recoveryKey(kind){
   return storageKey+'.'+kind
 }
-function checkpoint(reason,kind='backup'){
+function checkpoint(reason,kind='backup',data=state){
   try{
-    localStorage.setItem(recoveryKey(kind),JSON.stringify({reason,date:Date.now(),data:state}))
+    localStorage.setItem(recoveryKey(kind),JSON.stringify({reason,date:Date.now(),data}))
     return true
   }catch{
     storageWarning('Could not save a recovery point. Export your plan and free browser storage first.')
@@ -938,6 +936,19 @@ async function recover(kind){
   const point=recovery(kind)
   if(!point)return
   const when=new Date(point.date).toLocaleString()
+  // Older deletions used full snapshots and still follow the normal restore path.
+  if(kind==='undo'&&point.data?.savedDeletion){
+    const {team,index,count}=point.data?.savedDeletion
+    const matches=state.library.filter(row=>teamIdentity(row)===teamIdentity(team))
+    if(matches.length>=count)return notify('This team is already in Saved Teams.')
+    if(!await ask('Restore “'+team.title+'” to Saved Teams? Your other changes will be kept.','Restore'))return
+    const library=state.library.slice()
+    library.splice(index,0,team)
+    if(!commitPlan({library}))return
+    localStorage.removeItem(recoveryKey('undo'))
+    render()
+    return
+  }
   const reset=point.reason==='gauntlet reset'
   const question=reset?'Restore the teams, hidden entries and arena rotation from before the reset ('+when+')? This replaces your current gauntlet.':
     'Restore the roster, plan and Saved Teams from before '+point.reason+' ('+when+')? This replaces later edits.'
@@ -1057,17 +1068,17 @@ function persistPlan(next,message){
   return true
 }
 // A failed restore must not consume the recovery point the user was trying to load.
-function restorePlan(next,reason){
-  const key=recoveryKey('backup')
+function restorePlan(next,reason,kind='backup',data=state){
+  const key=recoveryKey(kind)
   let prior
   try{prior=localStorage.getItem(key)}
   catch{storageWarning('Could not read browser storage. Your current data was kept.');return false}
-  if(!checkpoint(reason))return false
-  if(persistPlan(next,'Could not restore. Check browser storage. Your current data was kept.'))return true
+  if(!checkpoint(reason,kind,data))return false
+  if(persistPlan(next,'Could not save changes. Check browser storage. Your current data was kept.'))return true
   try{
     if(prior===null)localStorage.removeItem(key)
     else localStorage.setItem(key,prior)
-  }catch{storageWarning('Restore failed. Your current plan was kept, but the previous recovery point could not be reinstated.')}
+  }catch{storageWarning('Save failed. Your current plan was kept, but the previous recovery point could not be reinstated.')}
   return false
 }
 function save(){
@@ -2819,18 +2830,34 @@ function hiddenList(container,label,ids,describe,restore,open,renderRows){
   }
   panel.ontoggle=populate
   panel.open=!!open
+  // Rebuild an already open panel before the browser lays out the shorter list.
+  if(open)populate()
   container.prepend(panel)
+}
+// Adding a hidden row moves the visible cards below the panel. Restoring a
+// row should instead keep the remaining hidden rows at the same scroll offset.
+function refreshVisibility(container,refresh,hiding){
+  const panel=container.querySelector('.hiddenList[open]')
+  if(!panel)return refresh()
+  const before=panel.getBoundingClientRect()
+  const y=scrollY
+  refresh()
+  const next=container.querySelector('.hiddenList[open]')
+  if(!next)return
+  const top=hiding&&before.top<0?
+    scrollY+next.getBoundingClientRect().bottom-before.bottom:y
+  window.scrollTo({top,behavior:'instant'})
 }
 function hiddenControls(container,field,label,refresh){
   const open=container.querySelector('.hiddenList[data-section='+label+']')?.open
   const ids=new Set(state[field]||[])
-  function update(){
+  function update(hiding=false){
     commitPlan({[field]:[...ids]})
-    refresh()
+    refreshVisibility(container,refresh,hiding)
   }
   return {
     ids,
-    hide(id){ids.add(id);update()},
+    hide(id){ids.add(id);update(true)},
     mount(renderRows){hiddenList(container,label,[...ids],hiddenLabel,id=>{
       if(id===undefined)ids.clear()
       else ids.delete(id)
@@ -2893,12 +2920,14 @@ function displaySaved(container,search,into){
   if(into)rows.sort((a,b)=>Number(b.boss===into.boss)-Number(a.boss===into.boss))
   // Keep the mounted depth on edit, hide or delete, but reset it on a new search.
   const filter=JSON.stringify([arena,terms,unplanned])
-  const depth=container.querySelector('.foldControl')?.dataset.filter===filter?
+  const controls=into?container:$('#savedUsage')
+  const depth=controls.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0
   container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>Choose Save team on a populated battle in Teams to keep a copy here.</p>')
   hidden.mount()
-  const bind=foldControls(container,into?'load':'saved')
-  container.querySelector('.foldControl').dataset.filter=filter
+  if(!into)controls.querySelector('.foldControl')?.remove()
+  const bind=foldControls(controls,into?'load':'saved')
+  controls.querySelector('.foldControl').dataset.filter=filter
   mountSavedRows(container,rows,(card,t)=>{
     if(!into)card.classList.add('myTeam','teamCard')
     foldTeam(bind,card,t,el=>{
@@ -2915,8 +2944,16 @@ function displaySaved(container,search,into){
       el.querySelector('.editSaved').onclick=()=>saveToLibrary(t,true)
       el.querySelector('.deleteSaved').onclick=async()=>{
         if(!await ask('Delete “'+t.title+'” from Saved Teams? Active battles will stay unchanged.','Delete'))return
-        if(!checkpoint('saved team deletion','undo'))return
-        if(commitPlan({library:state.library.filter(row=>row!==t)}))render()
+        const index=state.library.indexOf(t)
+        if(index<0)return
+        const identity=teamIdentity(t)
+        const count=state.library.filter(row=>teamIdentity(row)===identity).length
+        const library=state.library.slice()
+        library.splice(index,1)
+        const savedDeletion={team:t,index,count}
+        if(!restorePlan({...state,library},'saved team deletion','undo',{savedDeletion}))return
+        state.library=library
+        render()
       }
     })
   },depth)
@@ -3075,7 +3112,7 @@ function savedTeams(){
   const refresh=()=>displaySaved($('#list'),$('#search'))
   if(!$('#libraryFilters')){
     $('#tools').insertAdjacentHTML('beforeend','<select id="libraryFilters" aria-label="Filter saved teams by arena"></select>')
-    $('#tools').insertAdjacentHTML('beforeend','<label id="savedUsage"><input type="checkbox" id="unplannedOnly"> Unplanned only</label>')
+    $('#tools').insertAdjacentHTML('beforeend','<div id="savedUsage"><label class="markUsed"><input type="checkbox" id="unplannedOnly"> Unplanned only</label></div>')
     const filter=$('#unplannedOnly')
     try{filter.checked=sessionStorage.getItem('savedUnplanned')==='1'}catch{}
     filter.onchange=()=>{
@@ -4526,7 +4563,7 @@ function showSolos(){
   board.innerHTML=soloMatrix(false)+(messages?'<small class="soloControls" role="status">'+messages+'</small>':'')
   function restoreSkipped(key){
     state.skippedSolos=skipped.filter(entry=>!current(entry)||(key!==undefined&&entry.key!==key))
-    save();showSolos()
+    save();refreshVisibility(board,showSolos,false)
   }
   const bind=foldControls($('#soloOptions'),'solos')
   $('#soloOptions').prepend($('#ignoreLabel'))
@@ -4544,7 +4581,7 @@ function showSolos(){
       for(const boss of arenas){
         if(!skipped.some(entry=>entry.key===key&&entry.boss===boss))skipped.push({boss,key})
       }
-      save();showSolos()
+      save();refreshVisibility(board,showSolos,true)
     })
     root.querySelectorAll('.soloNotes').forEach(button=>button.onclick=()=>showSoloNotes(cards[button.dataset.card]))
     root.querySelectorAll('.saveSolo').forEach(button=>button.onclick=()=>saveToLibrary(soloTeam(cards[button.dataset.card])))
