@@ -373,6 +373,18 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
   content:"";position:absolute;inset:-1px;z-index:1;pointer-events:none;
   background:var(--usage-tint);opacity:.28
 }
+
+.hiddenRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,144px) auto;align-items:center;gap:6px;margin-top:8px;padding:5px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.hiddenRow b{font-size:14px;text-align:center;overflow-wrap:anywhere}
+.hiddenRow [data-unhide]{font-size:13px;padding-inline:7px;min-height:44px}
+.hiddenPortraits{display:flex;gap:4px;min-width:0;align-items:center;justify-content:center}
+.hiddenPortraits .slot{flex:0 1 44px;min-width:0;min-height:0;aspect-ratio:1;padding:0;border:1px solid var(--line);border-radius:8px}
+.hiddenPortraits .slot .face{width:100%;height:100%;border-radius:inherit;font-size:12px}
+.hiddenPortraits .missingPortrait{font-size:12px;overflow-wrap:anywhere;min-width:0}
+.hiddenList .listToggle .hiddenPortraits{flex:1}
+.hiddenList .mUnit .hiddenPortraits{width:44px;flex:none}
+.moreHidden{display:block;margin:10px auto 0}
+@media(max-width:400px){.hiddenRow{grid-template-columns:minmax(0,1fr) 46% auto;margin-inline:-7px}}
 .saveTeam:disabled,.savedActions button:disabled{opacity:.5;cursor:default}
 .nestedViews:not([hidden]){display:flex;gap:4px;margin:18px auto 12px;max-width:440px}
 .nestedViews button{flex:1;padding-inline:6px}
@@ -2909,31 +2921,57 @@ function hiddenId(arena,keys){
 const savedId=t=>hiddenId(t.boss,t.keys)
 const duoUnitId=u=>u.anyAlcremie?'Player & Alcremie':u.key
 const duoId=g=>hiddenId(g.boss,g.versions[0].units.map(duoUnitId))
-function hiddenLabel(id){
-  const [arena,keys]=JSON.parse(id)
-  return arena+' · '+keys.map(k=>byKey.get(k)?.name||k).join(' + ')
+function hiddenPortraits(keys,taken){
+  return '<span class="hiddenPortraits">'+keys.filter(Boolean).map(key=>{
+    const x=byKey.get(key)
+    if(!x)return '<span class="missingPortrait">'+esc(key)+'</span>'
+    const usage=taken.get(allocationId(x))
+    const name=esc(x.name+(usage?' · Already '+usage.toLowerCase():''))
+    return '<span class="slot" role="img" title="'+name+'" aria-label="'+name+'"'+
+      (usage?' data-usage="'+usage+'"':'')+'>'+portrait(x,null,false)+'</span>'
+  }).join('')+'</span>'
 }
-function hiddenList(container,label,ids,describe,restore,open,renderRows){
+function hiddenRow(arena,keys,index,taken){
+  return '<div class="hiddenRow"><b>'+esc(arena)+'</b>'+hiddenPortraits(keys,taken)+
+    '<button data-unhide="'+index+'">Unhide</button></div>'
+}
+function hiddenDepth(container,label){
+  const panel=container.querySelector('.hiddenList[data-section='+label+'][open]')
+  return panel?Number(panel.dataset.depth)||1:0
+}
+function hiddenList(container,label,ids,restore,depth,renderRows){
   const panel=document.createElement('details')
   panel.className='hiddenList'
   panel.dataset.section=label
   panel.innerHTML='<summary>Hidden '+label+' ('+ids.length+')</summary><div></div>'
   const body=panel.lastElementChild
   function populate(){
-    if(!panel.open){if(!renderRows)body.replaceChildren();return}
-    if(body.childElementCount)return
+    if(!panel.open||body.childElementCount)return
     if(!ids.length){body.textContent='No hidden '+label+'.';return}
     body.innerHTML='<button class="unhideAll">Unhide all</button>'
-    if(renderRows)renderRows(body,ids)
-    else body.innerHTML+=ids.map((id,i)=>'<div class="line"><span>'+esc(describe(id))+
-        '</span><button data-unhide="'+i+'">Unhide</button></div>').join('')
-    body.querySelectorAll('[data-unhide]').forEach(b=>b.onclick=()=>restore(ids[b.dataset.unhide]))
     body.querySelector('.unhideAll').onclick=()=>restore()
+    body.addEventListener('click',event=>{
+      const button=event.target.closest('[data-unhide]')
+      if(button)restore(ids[button.dataset.unhide])
+    })
+    const more=document.createElement('button')
+    more.textContent='Show more'
+    more.className='moreHidden'
+    let shown=0
+    function append(count){
+      more.remove()
+      const batch=ids.slice(shown,shown+count)
+      renderRows(body,batch,shown)
+      shown+=batch.length
+      panel.dataset.depth=shown
+      if(shown<ids.length)body.append(more)
+    }
+    more.onclick=()=>append(48)
+    append(48*Math.max(1,Math.ceil(depth/48)))
   }
   panel.ontoggle=populate
-  panel.open=!!open
-  // Rebuild an already open panel before the browser lays out the shorter list.
-  if(open)populate()
+  panel.open=!!depth
+  if(depth)populate()
   container.prepend(panel)
 }
 // Adding a hidden row moves the visible cards below the panel. Restoring a
@@ -2951,7 +2989,7 @@ function refreshVisibility(container,refresh,hiding){
   window.scrollTo({top,behavior:'instant'})
 }
 function hiddenControls(container,field,label,refresh){
-  const open=container.querySelector('.hiddenList[data-section='+label+']')?.open
+  const depth=hiddenDepth(container,label)
   const ids=new Set(state[field]||[])
   function update(hiding=false){
     commitPlan({[field]:[...ids]})
@@ -2960,11 +2998,11 @@ function hiddenControls(container,field,label,refresh){
   return {
     ids,
     hide(id){ids.add(id);update(true)},
-    mount(renderRows){hiddenList(container,label,[...ids],hiddenLabel,id=>{
+    mount(renderRows){hiddenList(container,label,[...ids],id=>{
       if(id===undefined)ids.clear()
       else ids.delete(id)
       update()
-    },open,renderRows)}
+    },depth,renderRows)}
   }
 }
 // Filter the whole library, then mount cards as their list approaches the viewport.
@@ -3026,7 +3064,17 @@ function displaySaved(container,search,into){
   const depth=controls.querySelector('.foldControl')?.dataset.filter===filter?
     container.querySelectorAll('.savedCard').length:0
   container.innerHTML=rows.length?'':(state.library.length?'<p>No matching teams.</p>':'<p>No saved teams yet. Choose Save from plan or create a team here.</p>')
-  hidden.mount()
+  const hiddenTeams=new Map()
+  hidden.mount((body,ids,start)=>{
+    if(!start)for(const t of state.library){
+      const id=savedId(t)
+      if(hidden.ids.has(id))hiddenTeams.set(id,t)
+    }
+    body.insertAdjacentHTML('beforeend',ids.map((id,i)=>{
+      const [arena,keys]=JSON.parse(id)
+      return hiddenRow(arena,hiddenTeams.get(id)?.keys||keys,start+i,taken)
+    }).join(''))
+  })
   if(!into)controls.querySelector('.foldControl')?.remove()
   const bind=foldControls(controls,into?'load':'saved')
   controls.querySelector('.foldControl').dataset.filter=filter
@@ -4195,23 +4243,22 @@ function showCommunity(keep=0){
   const duoOptions=$('#duoOptions')
   duoOptions.querySelector('.foldControl')?.remove()
   const bind=foldControls(duoOptions,'duos')
-  hidden.mount((body,ids)=>{
+  const hiddenGroups=new Map()
+  hidden.mount((body,ids,start)=>{
     // Hidden IDs are sorted for matching. Only the feed knows actual target order.
-    const groups=new Map()
-    for(const group of communityRows||[]){
+    if(!start)for(const group of communityRows||[]){
       const id=duoId(group)
-      if(hidden.ids.has(id))groups.set(id,group)
+      if(hidden.ids.has(id))hiddenGroups.set(id,group)
     }
     ids.forEach((id,i)=>{
-      const group=groups.get(id)
+      const group=hiddenGroups.get(id)
       const versions=group?.versions.filter(v=>include||!v.unverified)
       if(versions?.length){
-        body.append(duoCard({...group,versions,selected:Math.max(0,versions.indexOf(group.versions[group.selected]))},i))
+        body.append(duoCard({...group,versions,selected:Math.max(0,versions.indexOf(group.versions[group.selected]))},start+i))
       }else{
         const [boss,keys]=JSON.parse(id)
-        const members=keys.map(key=>({name:byKey.get(key)?.name||key}))
-        body.insertAdjacentHTML('beforeend','<div class="team duo folded"><div class="line"><b class="clearArena">'+esc(boss)+
-          '</b><span>'+compactPairs(members,true)+'</span><button data-unhide="'+i+'">Unhide</button></div></div>')
+        body.insertAdjacentHTML('beforeend',hiddenRow(boss,keys.map(key=>
+          key==='Player & Alcremie'?availableAlcremie||copies[0]||'001|0869':key),start+i,taken))
       }
     })
   })
@@ -4258,7 +4305,7 @@ function showCommunity(keep=0){
       tip.textContent=unverified?$('#unverifiedHelp').textContent:
         'Verified — A moderator has reviewed and approved this clear for the database.'
       const folded=card.classList.contains('folded')
-      toggle.innerHTML=communityHeading(c,folded)
+      toggle.innerHTML=concealed&&folded?disclosureArrow+hiddenPortraits(c.units.map(u=>u.key||u.name),taken):communityHeading(c,folded)
       status.hidden=folded
       if(folded){details.replaceChildren();return}
       details.innerHTML=communityPortraits(c,taken)+clearLinksHTML(c)+
@@ -4588,7 +4635,7 @@ function showSolos(){
   const cards=[]
   const skipped=state.skippedSolos??=[]
   const terms=communityText($('#search').value).split(/\s+/).filter(Boolean)
-  const skipOpen=board.querySelector('.hiddenList[data-section=solos]')?.open
+  const skipDepth=hiddenDepth(board,'solos')
   // Keep arena-specific records so earlier skips and plan backups remain compatible.
   const current=entry=>arenas.includes(entry.boss)
   const skipKeys=[...new Set(skipped.filter(current).map(entry=>entry.key))]
@@ -4606,8 +4653,8 @@ function showSolos(){
   const messages=!arenas.length?'Select arenas in Teams to see solos.':
     !canBrowse?'Import your sync pairs or check Ignore roster investment to browse all pairs.':
     groups.filter(g=>g.status).map(g=>esc(g.boss)+' · '+g.status).join(' · ')
-  function soloMatrix(concealed){
-    if(!groups.length)return ''
+  function soloMatrix(concealed,batch){
+    if(!groups.length&&!concealed)return ''
     const rows=new Map()
     for(const {boss,available} of groups){
       function add(pair,clear){
@@ -4622,7 +4669,7 @@ function showSolos(){
       const names=soloIndex.get(boss)
       if(!names)continue
       for(const entry of skipped){
-        if(entry.boss!==boss)continue
+        if(entry.boss!==boss||!batch.includes(entry.key))continue
         const pair=byKey.get(entry.key)
         if(!pair?.data||!isOwned(pair))continue
         const clears=names.get(arenaSoloLabel(pair,names))
@@ -4630,8 +4677,8 @@ function showSolos(){
         if(match)add(pair,match.clear)
       }
     }
-    const missing=concealed?skipKeys.filter(key=>!rows.has(key)).map(key=>
-      '<div class="line"><span>'+esc(byKey.get(key)?.name||key)+'</span><button data-unhide="'+skipIndex.get(key)+'">Unhide</button></div>').join(''):''
+    const missing=concealed?batch.filter(key=>!rows.has(key)).map(key=>
+      hiddenRow(skipped.filter(e=>e.key===key&&current(e)).map(e=>e.boss).join(' · '),[key],skipIndex.get(key),taken)).join(''):''
     if(!rows.size)return missing
     const headers=groups.map(g=>'<div>'+esc(g.boss)+'</div>').join('')
     return '<div class="matrix" style="--n:'+groups.length+'">'+
@@ -4667,7 +4714,8 @@ function showSolos(){
     root.querySelectorAll('.mUnit').forEach(button=>{
       const pair=byKey.get(button.dataset.pair)
       bind(button.closest('.mRow'),pair.key,button,folded=>{
-        button.innerHTML=disclosureArrow+(folded?'':portrait(pair))+'<b>'+esc(pair.name)+
+        button.innerHTML=folded&&root!==board?disclosureArrow+hiddenPortraits([pair.key],taken)+
+          '<small>'+esc(button.dataset.arenas)+'</small>':disclosureArrow+(folded?'':portrait(pair))+'<b>'+esc(pair.name)+
           (folded?'<small>'+esc(button.dataset.arenas)+'</small>':'')+'</b>'
       })
     })
@@ -4690,9 +4738,11 @@ function showSolos(){
     })
   }
   bindSolos(board)
-  hiddenList(board,'solos',skipKeys,hiddenLabel,restoreSkipped,skipOpen,body=>{
-    body.insertAdjacentHTML('beforeend',soloMatrix(true))
-    bindSolos(body)
+  hiddenList(board,'solos',skipKeys,restoreSkipped,skipDepth,(body,batch)=>{
+    const section=document.createElement('div')
+    section.innerHTML=soloMatrix(true,batch)
+    body.append(section)
+    bindSolos(section)
   })
 }
 function hasTeamDetails(t){
