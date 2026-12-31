@@ -147,8 +147,12 @@ nav{gap:0;justify-content:space-between}nav button{font-size:13px}
 .egg .swap{color:var(--link);padding:6px 10px;font-size:13px}
 .roles{display:flex;background:var(--inset);border-radius:9px;padding:3px;width:100%}
 .roles button{flex:1;border:0;background:none;color:var(--muted);padding:8px 2px;font-size:13px}
-.roles [aria-pressed=true]{background:#15665c;color:white;border-radius:7px}
-.roles button:hover:not([aria-pressed=true]){background:var(--line)}
+.roles:not(:has([data-view-team])) [aria-pressed=true]{background:#15665c;color:white;border-radius:7px}
+.roles button[aria-pressed=false]:hover{background:var(--line)}
+.roles button[data-view-team]{display:grid;grid-template-rows:1fr auto 1fr;justify-items:center;border-radius:7px;min-height:48px;padding:2px;overflow-wrap:anywhere}
+.roles button[data-view-team] span{grid-row:2}
+.roles button[data-view-team] small{grid-row:3;align-self:start;margin-top:2px;font-size:11px;font-weight:500;line-height:1.15}
+.roles button[data-view-team]:hover small{text-decoration:underline}
 .face{width:46px;height:46px;object-fit:contain;flex:none;border-radius:10px}
 .initials{display:inline-grid;place-items:center;background:var(--soft);color:var(--link)}
 .card:has(>.face){display:grid;grid-template-columns:54px 1fr;gap:4px}
@@ -340,11 +344,19 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
   .pairFilters #pickUsage{flex-basis:100%}
 }
 
-.battle.complete,.usedPair,#choices .usedPair{background:var(--used);border-color:#97cda1;color:var(--usedText)}
-.complete .run{background:var(--usedHeader);color:var(--usedText);margin:0 -10px 5px;padding:0 10px;border-radius:7px}
+.battle.complete{background:var(--used);border-color:#97cda1;color:var(--usedText)}
+.complete .run{position:relative;isolation:isolate;color:var(--usedText);margin:0 -10px 5px;padding:0 10px}
+.complete .run::before{content:"";position:absolute;inset:4px 4px 0;background:var(--usedHeader);border-radius:6px;z-index:-1;pointer-events:none}
 .complete .run .teamNotes,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
-.plannedPair,#choices .plannedPair{background:var(--planned);border-color:var(--planned-border);color:var(--swap-active)}
+.plannedPair,.roles .plannedPair,#choices .plannedPair{background:var(--warning);border-color:#d5ad36;color:var(--amber)}
+.usedPair,.roles .usedPair,#choices .usedPair{background:color-mix(in srgb,var(--danger) 12%,var(--surface));border-color:var(--danger);color:var(--danger)}
+.card.assignedCard{padding:10px 14px;gap:4px}
+.rosterProfile{display:grid;grid-template-columns:54px 1fr;align-items:center;gap:4px;text-align:left;flex:1;min-height:54px;padding:0;border:none;background:transparent}
+.allocationLink{min-height:44px;padding:5px 10px;font-size:13px;overflow-wrap:anywhere}
+.card .allocationLink{width:100%;margin-top:auto}
+.allocationLink:hover{text-decoration:underline}
+.battle.allocationTarget{outline:3px solid var(--link);outline-offset:2px}
 #choices button:disabled{opacity:1;-webkit-text-fill-color:currentColor}
 .plannedPair small,.usedPair small{color:inherit}
 .orderActions{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
@@ -774,7 +786,7 @@ button.planAction:disabled{color:var(--muted);cursor:default}
 <main class="frame">
 <section id="hero">
 
-<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.16</span></h1>
+<div><h1>Legendary Gauntlet Companion <span style="font-size:.6em;letter-spacing:normal">v0.9.17</span></h1>
 </div></section>
 <button id="commander" hidden aria-haspopup="dialog">Gauntlet Commander<span id="commanderSlot"></span></button>
 <nav id="sections" aria-label="Companion sections"></nav>
@@ -1582,17 +1594,26 @@ for(const egg of catalog.eggs){
   eggGroups.get(egg.family).push(egg)
 }
 const eggChoice=new Map()
-function eggCard(family,variants,selected){
+function eggCard(family,variants,selected,team){
   const card=document.createElement('section')
   card.className='card egg'
+  const assigned=team&&variants.find(v=>team.keys.includes(v.key))
+  function roleButton(v,current){
+    if(!isOwned(v))return '<button disabled>'+esc(v.role)+'</button>'
+    if(assigned?.role===v.role){
+      const label=esc(assigned.name+' · '+allocationLabel(team)+' · View team')
+      return '<button class="'+(team.status===2?'usedPair':'plannedPair')+'" data-view-team="'+esc(assigned.key)+
+        '" aria-label="'+label+'" title="'+label+'"><span>'+esc(v.role)+'</span><small>('+esc(team.boss)+')</small></button>'
+    }
+    return '<button aria-pressed="'+(v===current)+'">'+esc(v.role)+'</button>'
+  }
   function show(x){
     const roles=variants.filter(v=>v.species===x.species)
     const others=variants.filter(v=>v.species!==x.species&&isOwned(v))
     const alternate=others.find(v=>v.role===x.role)||others[0]
     const toggle=alternate?'<button class="swap" aria-label="Switch to '+esc(alternate.species)+'">⇄ '+esc(alternate.species)+'</button>':''
-    const controls=
-      '<div class="roles" role="group" aria-label="'+esc(x.species)+' role">'+roles.map(v=>
-      '<button '+(isOwned(v)?'':'disabled ')+'aria-pressed="'+(v===x&&isOwned(v))+'">'+esc(v.role)+'</button>').join('')+'</div>'
+    const controls='<div class="roles" role="group" aria-label="'+esc(x.species)+' role">'+
+      roles.map(v=>roleButton(v,x)).join('')+'</div>'
     card.innerHTML='<div class="line">'+portrait(x)+'<b>'+esc(x.species)+'</b>'+toggle+'</div>'+controls
     function choose(next,focus){
       eggChoice.set(family,next)
@@ -1601,7 +1622,7 @@ function eggCard(family,variants,selected){
     }
     if(alternate)card.querySelector('.swap').onclick=()=>choose(alternate,'.swap')
     card.querySelectorAll('.roles button').forEach((btn,i)=>{
-      btn.onclick=()=>choose(roles[i],'.roles [aria-pressed=true]')
+      if(btn.hasAttribute('aria-pressed'))btn.onclick=()=>choose(roles[i],'.roles [aria-pressed=true]')
     })
   }
   show(selected)
@@ -1610,7 +1631,10 @@ function eggCard(family,variants,selected){
 function renderEggs(terms){
   const list=$('#list')
   list.replaceChildren()
+  const assigned=allocatedTeams(),usage=$('#usage').value
   for(const [family,variants] of [...eggGroups].sort(([a],[b])=>a.localeCompare(b))){
+    const team=assigned.get(allocationId(variants[0]))
+    if(!matchesUsage(allocationStatus(team),usage))continue
     variants.sort((a,b)=>['Support','Tech','Strike'].indexOf(a.role)-['Support','Tech','Strike'].indexOf(b.role))
     const matches=variants.filter(x=>{
       const hay=[x.species,...x.forms].join(' ').toLowerCase()
@@ -1618,8 +1642,8 @@ function renderEggs(terms){
     })
     if(!matches.length)continue
     const saved=eggChoice.get(family)
-    const selected=matches.includes(saved)?saved:matches.find(x=>x.species===family)||matches[0]
-    list.append(eggCard(family,variants,selected))
+    const selected=matches.includes(saved)?saved:matches.find(x=>team?.keys.includes(x.key))||matches.find(x=>x.species===family)||matches[0]
+    list.append(eggCard(family,variants,selected,team))
   }
   $('#heading').innerHTML='<h2>Eggmons</h2><small>'+list.childElementCount+(list.childElementCount===1?' result':' results')+'</small>'
   rosterButton(true)
@@ -2298,7 +2322,8 @@ function switchTab(i){
   }
   $('#rosterSort').hidden=i!==0
   $('#role').hidden=i!==0
-  $('#usage').hidden=$('#pairType').hidden=i!==0
+  $('#pairType').hidden=i!==0
+  $('#usage').hidden=i!==0&&i!==1
   $('#usage').innerHTML=usageOptions
   pairFilters($('#role'),$('#pairType'),i===0?catalog.pairs.filter(isOwned):[])
   render()
@@ -2310,13 +2335,13 @@ const usageOptions='<option value="">All pairs</option><option value="available"
 function allocationId(x){
   return x?.family?'egg-family:'+x.family:x?.id
 }
-function assignments(except){
+function allocatedTeams(except){
   const result=new Map()
   for(const team of state.teams){
     if(team===except)continue
     for(const key of team.keys){
       const id=allocationId(byKey.get(key))
-      if(id&&result.get(id)!=='Used')result.set(id,team.status===2?'Used':'Planned')
+      if(id&&result.get(id)?.status!==2)result.set(id,team)
     }
   }
   return result
@@ -2324,6 +2349,51 @@ function assignments(except){
 function matchesUsage(status,filter){
   return !filter||(status||'Available').toLowerCase()===filter
 }
+
+const allocationStatus=team=>team?.status===2?'Used':team?'Planned':''
+function assignments(except){
+  const result=allocatedTeams(except)
+  for(const [id,team] of result)result.set(id,allocationStatus(team))
+  return result
+}
+function allocationLabel(team){
+  return allocationStatus(team)+' · '+team.boss
+}
+function allocationButton(x,team,view=false){
+  if(!team)return ''
+  const label=allocationLabel(team)
+  return '<button type="button" class="allocationLink '+(team.status===2?'usedPair':'plannedPair')+
+    '" data-view-team="'+esc(x.key)+'" aria-label="'+esc(label+' · View team for '+x.name)+'">'+
+    esc(label)+(view?' · View team':'')+' <span aria-hidden="true">→</span></button>'
+}
+async function viewAllocation(team){
+  const outside=!state.rotation.includes(team.boss)
+  if(outside&&!await ask('Show '+team.boss+' in place of '+state.rotation[active]+' in the rotation? Your teams will be kept.','Show arena'))return
+  if(modal.open)modal.close()
+  focusBoss(team.boss)
+  const status=team.status===2?'completed':'planned'
+  const filtered=state.teamStatus&&state.teamStatus!==status
+  if(filtered)state.teamStatus=''
+  if(outside||filtered)save()
+  if(state.collapseTeams===false)teamExceptions.delete(team)
+  else teamExceptions.add(team)
+  switchTab(3)
+  const card=$('.battle[data-row="'+state.teams.indexOf(team)+'"]')
+  if(!card)return
+  card.querySelector('.teamToggle')?.focus({preventScroll:true})
+  card.scrollIntoView({block:'center',behavior:'instant'})
+  card.classList.add('allocationTarget')
+  setTimeout(()=>card.classList.remove('allocationTarget'),2200)
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-view-team],[data-show-allocation]')
+  if(!button)return
+  const x=byKey.get(button.dataset.viewTeam||button.dataset.showAllocation)
+  const team=allocatedTeams().get(allocationId(x))
+  if(!team)return
+  if(button.hasAttribute('data-view-team'))return viewAllocation(team)
+  openEditor('<h2>'+esc(x.name)+'</h2>'+allocationButton(x,team,true))
+})
 function investment(x,showRating=true){
   const v=ratingFor(x)
   return [showRating&&v?.stars?(v.stars===6?'EX':v.stars+'★'):'',v?.energy?'+'+v.energy+'E':''].filter(Boolean).join(' · ')
@@ -2401,7 +2471,7 @@ function render(){
   const terms=$('#search').value.toLowerCase().trim().split(/\s+/)
   if(tab===1)return renderEggs(terms)
   const role=$('#role').value,type=$('#pairType').value
-  const assigned=assignments(),usage=$('#usage').value
+  const assigned=allocatedTeams(),usage=$('#usage').value
   let source=catalog.pairs
   if(tab===2){
     const arena=$('#arenaView').value
@@ -2410,7 +2480,7 @@ function render(){
       :catalog.bosses.filter(b=>!arena||b.name===arena)
   }
   const rows=tab===2?source:source.filter(x=>{
-    if(tab===0&&(!isOwned(x)||!matchesUsage(assigned.get(allocationId(x)),usage)))return false
+    if(tab===0&&(!isOwned(x)||!matchesUsage(allocationStatus(assigned.get(allocationId(x))),usage)))return false
     return matchesPair(x,role,type,terms)
   })
   if(tab===0)rows.sort(rosterOrder)
@@ -2418,13 +2488,15 @@ function render(){
   if(tab===0)rosterButton()
   function card(x){
     if(x.bars)return '<button class="card"><small>Weakness by bar</small><b>'+esc(x.name)+'</b><span class="line"><span>'+x.bars.map(b=>tag(b.weakness)).join(' ')+'</span>↗</span></button>'
-    const meta=[assigned.get(allocationId(x)),investment(x,false)].filter(Boolean).join(' · ')
-    return '<button class="card'+(assigned.get(allocationId(x))==='Used'?' usedPair':assigned.has(allocationId(x))?' plannedPair':'')+'">'+portrait(x)+'<span><b>'+esc(x.name)+'</b>'+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
+    const team=assigned.get(allocationId(x)),meta=investment(x,false)
+    const profile=portrait(x)+'<span><b>'+esc(x.name)+'</b>'+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span>'
+    if(!team)return '<button class="card">'+profile+'</button>'
+    return '<section class="card assignedCard"><button class="rosterProfile">'+profile+'</button>'+allocationButton(x,team)+'</section>'
   }
   const list=$('#list')
   const unfiltered=tab===0&&!$('#search').value&&!role&&!type&&!usage
   const depth=unfiltered?Number(history.state?.rosterDepth||savedView?.depth)||0:0
-  stopRoster=pairList(list,rows,card,(b,x)=>b.onclick=()=>details(x),{
+  stopRoster=pairList(list,rows,card,(b,x)=>{(b.querySelector('.rosterProfile')||b).onclick=()=>details(x)},{
     depth,all:tab!==0,empty:'No matching pairs.',
     onAppend:unfiltered?offset=>{
       try{history.replaceState({...history.state,rosterDepth:offset},'')}catch{ /* Optional scroll restoration. */ }
@@ -2782,13 +2854,16 @@ function portraitSlots(t){
       (x?portrait(x,m?.level||ratingFor(x)?.level,m?.exr??ratingFor(x)?.role,m?.ex):'<span class="vacant"></span>')+'</span>'
   }).join('')
 }
-function portraitBox(rank,label,content,slot,remove='',usage){
+function portraitBox(rank,label,content,slot,remove='',usage,key){
   const text=esc(label+(usage?' · Already '+usage.toLowerCase():''))
   const tint=usage?' data-usage="'+usage+'"':''
   if(slot!==undefined)return '<span class="slotBox"><button class="slot"'+tint+' data-saved-slot="'+slot+'" aria-haspopup="dialog" aria-label="Edit '+text+'" title="'+text+'">'+
     '<span class="badge">'+rank+'</span>'+content+'</button>'+remove+'</span>'
-  return '<span class="slotBox"><span class="slot"'+tint+' role="img" title="'+text+'" aria-label="'+text+'">'+
-    '<span class="badge">'+rank+'</span>'+content+'</span></span>'
+  const action=usage&&key
+  const tagName=action?'button':'span'
+  const attrs=action?' type="button" data-show-allocation="'+esc(key)+'" aria-haspopup="dialog"':' role="img"'
+  return '<span class="slotBox"><'+tagName+' class="slot"'+tint+attrs+' title="'+text+'" aria-label="'+text+'">'+
+    '<span class="badge">'+rank+'</span>'+content+'</'+tagName+'></span>'
 }
 function savedInvestmentLabel(x,level,ex,role){
   return [level?levelLabel(level):'Investment unavailable',ex?'EX':'',role&&x.data.syncPairRoleEX?'EX Role':''].filter(Boolean).join(' · ')
@@ -2804,7 +2879,7 @@ function savedUnits(t,shared=false,mode='view',taken){
     const level=x.species?null:m.level||rating?.level,role=m.exr??rating?.role
     const investment=x.species?'Eggmon · '+x.role:
       savedInvestmentLabel(x,level,m.ex??(rating?.stars===6),role)
-    return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating),mode==='view'?undefined:j,remove,taken?.get(allocationId(x)))
+    return portraitBox(rank,'Target '+rank+': '+x.name+' · '+investment,portrait(x,level,role,m.ex,rating),mode==='view'?undefined:j,remove,taken?.get(allocationId(x)),shared?key:null)
   }).join('')+'</div>'
 }
 function savedLinks(t,links){
@@ -4177,7 +4252,7 @@ function communityPortraits(clear,taken){
     const rank=clear.uncertain?'?':i+1
     const label=(clear.uncertain?'Target unknown':'Target '+rank)+' · '+(x?.name||u.name)+(u.inv?' · '+u.inv:'')
     const content=x?portrait(x,u.level,u.exr,u.ex):esc(u.name)
-    return '<div class="duoUnit">'+portraitBox(rank,label,content,undefined,'',taken.get(allocationId(x)))+
+    return '<div class="duoUnit">'+portraitBox(rank,label,content,undefined,'',taken.get(allocationId(x)),x?.key)+
       (x?'':'<small>'+esc(u.inv||'—')+'</small>')+'</div>'
   }).join('')+'</div>'
 }
@@ -5157,14 +5232,14 @@ function picker(t,j,onPick){
   }
   // A replacement releases only this slot's family, never another slot's allocation.
   const current=byKey.get(t.keys[j])
-  const taken=libraryPicker?new Map():assignments(t)
-  const teamStatus=t.status===2?'Used':'Planned'
+  const taken=libraryPicker?new Map():allocatedTeams(t)
   t.keys.forEach((key,index)=>{
     if(index===j&&current?.species)return
     const id=allocationId(byKey.get(key))
-    if(id&&taken.get(id)!=='Used')taken.set(id,teamStatus)
+    if(id&&taken.get(id)?.status!==2)taken.set(id,t)
   })
-  const statusFor=x=>x===current?teamStatus:taken.get(allocationId(x))
+  const teamFor=x=>x===current?t:taken.get(allocationId(x))
+  const statusFor=x=>allocationStatus(teamFor(x))
   const available=[...catalog.pairs.filter(isOwned),...catalog.eggs]
   const pickOrder=pairSorter($('#pickSort'),filter,pickerSort)
   pairFilters($('#pickRole'),$('#pickType'),available)
@@ -5189,7 +5264,7 @@ function picker(t,j,onPick){
     matches.sort(pickOrder)
     function choice(x){
       const status=statusFor(x)
-      const meta=[x.species?(isOwned(x)?'Eggmon':'Not owned'):'',status,investment(x,false)].filter(Boolean).join(' · ')
+      const meta=[x.species?(isOwned(x)?'Eggmon':'Not owned'):'',status&&!libraryPicker?allocationLabel(teamFor(x)):status,investment(x,false)].filter(Boolean).join(' · ')
       return '<button'+(!isOwned(x)?' disabled class="notOwned"':status?' disabled':'')+(!isOwned(x)?'':status==='Used'?' class="usedPair"':status?' class="plannedPair"':'')+'>'+portrait(x)+'<span>'+esc(x.name)+(meta?'<br><small>'+esc(meta)+'</small>':'')+'</span></button>'
     }
     stopPairPicker()
@@ -5253,7 +5328,8 @@ function editMember(t,j,saved=false){
   const initial=m.level||(saved?String(v?.level||1):'')
   const plannedEX=m.ex??(v?.stars===6)
   const face=portrait(x,m.level||v?.level,m.exr??v?.role,plannedEX)
-  openEditor(face+'<h2>'+esc(x.name)+'</h2>'+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
+  const allocated=saved&&allocatedTeams().get(allocationId(x))
+  openEditor(face+'<h2>'+esc(x.name)+'</h2>'+allocationButton(x,allocated,true)+(investment(x,false)?'<p>'+esc(investment(x,false))+'</p>':'')+
     (x.species?'':levelPicker(v?.level||1,initial,saved?'saved':'plan'))+
     (saved&&x.data?'<button id="useRoster" '+(roster?'':'disabled')+'>Use roster investment</button>'+
       (roster?'':'<small> No roster investment available.</small>'):'')+
