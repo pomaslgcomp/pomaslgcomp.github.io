@@ -29,7 +29,6 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
   --amber:#785514;
   --danger:#ae2931;
   --used:#dff5df;
-  --usedHeader:#bfe9c8;
   --usedText:#195533;
   --usedSlot:#edfbed;
 }
@@ -51,7 +50,6 @@ try{if(localStorage.getItem(themeKey)==='dark')document.documentElement.dataset.
   --amber:#ffda89;
   --danger:#ffa798;
   --used:#193b30;
-  --usedHeader:#24543e;
   --usedText:#b1f0c6;
   --usedSlot:#162f29;
 }
@@ -387,8 +385,7 @@ button.teamToggle{-webkit-tap-highlight-color:transparent;display:flex;align-ite
 }
 
 .battle.complete{background:var(--used);border-color:#97cda1;color:var(--usedText)}
-.complete .run{position:relative;isolation:isolate;color:var(--usedText);margin:0 -6px 5px;padding:0 6px}
-.complete .run::before{content:"";position:absolute;inset:4px 4px 0;background:var(--usedHeader);border-radius:6px;z-index:-1;pointer-events:none}
+.complete .run{color:var(--usedText);margin:0 -6px 5px;padding:0 6px}
 .complete .run .teamNotes,.complete .edit,.complete .links button,.complete .links a{color:var(--usedText);background:transparent}
 .complete .slot{background:var(--usedSlot);border-color:#abd8b3}
 .card.plannedPair,.allocationLink.plannedPair,#choices .plannedPair{background:var(--warning);border-color:#d5ad36;color:var(--amber)}
@@ -444,6 +441,13 @@ button.arenaShortcut:focus-visible,.egg button.swap:focus-visible{outline:2px so
 .hiddenList .mUnit .hiddenPortraits{width:44px;flex:none}
 .moreHidden{display:block;margin:10px auto 0}
 @media(max-width:400px){.hiddenRow{grid-template-columns:minmax(0,1fr) 46% auto}}
+.clearNumber{display:flex;align-items:center;gap:4px;font-weight:650;font-size:13px}
+.finishOrder{background:var(--usedSlot);color:var(--usedText);width:56px;text-align:center;padding:4px 2px;font-size:16px;font-variant-numeric:tabular-nums}
+
+.battle>.run{margin-inline:-18px;padding-inline:4px}
+.battle>.run:has(.teamToggle){cursor:pointer}
+.battle>.run:has(.clearNumber) .teamToggle{flex:0 0 32px;margin-left:-8px;padding-left:8px}
+.run .clearNumber{margin-right:auto}
 .saveTeam:disabled,.savedActions button:disabled{opacity:.5;cursor:default}
 .nestedViews:not([hidden]){display:flex;gap:4px;margin:18px auto 12px;max-width:440px}
 .nestedViews button{flex:1;padding-inline:6px}
@@ -726,6 +730,11 @@ dialog,textarea{background:var(--surface)}
 #commanderSlot{display:grid;place-items:center;width:128px;aspect-ratio:1;box-sizing:border-box}
 .commanderArt .face{width:100%;height:100%;font-size:22px;line-height:1}
 .commanderEmpty{border:2px dashed var(--muted);border-radius:10px;font-size:34px;background:var(--surface);color:var(--link)}
+@media(max-width:900px){
+  /* Scale both elements together to limit enlargement of the 128px artwork. */
+  #commander:not([hidden]){--portrait-size:104px;font-size:calc(var(--portrait-size) * 20 / 128)}
+  #commanderSlot{width:var(--portrait-size)}
+}
 /* Keep the long Commander list scrollable without a visible track. */
 dialog:has(#commanderChoices){width:min(1040px,94vw);padding:clamp(14px,3vw,26px);scrollbar-width:none}
 dialog:has(#commanderChoices)::-webkit-scrollbar{display:none}
@@ -925,7 +934,8 @@ button.planAction:disabled{color:var(--muted);cursor:default}
 
 @media(min-width:901px){
   .streakFilters{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
-  .streakFilters #tools,#tools:has(#libraryFilters) #search{flex:1 1 260px}
+  .streakFilters #tools{flex:1 1 172px;min-width:0}
+  #tools:has(#libraryFilters) #search{flex:1 1 260px}
   .streakFilters #teamOrder:not([hidden]){display:contents}
   .streakChecks{display:flex;gap:14px;align-items:center;font-size:14px}
   #tools #savedUsage:not([hidden]){flex:0 0 auto}
@@ -976,11 +986,12 @@ button.planAction:disabled{color:var(--muted);cursor:default}
   <div class="teamSort">
     <select id="streakArena" aria-label="Filter Streak by arena" hidden></select>
     <select id="teamStatus" aria-label="Filter teams by status"><option value="">All teams</option><option value="completed">Completed</option><option value="planned">Planned</option></select>
-    <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="custom">Custom</option></select>
+    <select id="teamSort" aria-label="Sort teams by"><option value="added">Added order</option><option value="size">Solos first</option><option value="completion">Completion order</option><option value="custom">Custom</option></select>
     <button id="reverseTeams" title="Reverse team order" aria-label="Reverse team order" aria-pressed="false">↑</button>
   </div>
   <div class="streakChecks">
     <label class="markUsed"><input type="checkbox" id="completedLast"> Move completed teams to bottom</label>
+    <label class="markUsed" title="Show and edit clear numbers on expanded completed teams"><input type="checkbox" id="completionOrder"> Show completion order</label>
     <label class="markUsed"><input type="checkbox" id="expandTeams"> Expand all</label>
   </div>
 </div>
@@ -2998,6 +3009,7 @@ function saveToLibrary(t,existing=false,source="editor"){
   teamEditor(t,existing,existing?copy=>replaceSavedTeam(t,copy):commit)
   async function commit(copy){
     delete copy.customRank
+    delete copy.finishOrder
     copy.title=existing?title:title.slice(0,120)
     copy.status=1
     compactTargets(copy)
@@ -3097,6 +3109,7 @@ async function loadTeam(t,into){
   const copy=structuredClone(t)
   compactTargets(copy)
   delete copy.title
+  delete copy.finishOrder
   if(into?.customRank!=null)copy.customRank=into.customRank
   copy.status=1
   if(into&&newTeams[into.boss]===into){
@@ -3674,6 +3687,7 @@ function setup(){
   state.rotation??=Array(3).fill('Unassigned')
   for(const t of state.teams){
     t.status=t.status===2&&t.keys.some(Boolean)?2:1
+    if(t.status!==2)delete t.finishOrder
     t.members??={}
   }
   for(const t of [...state.teams,...state.library,...Object.values(newTeams)]){
@@ -3811,18 +3825,20 @@ function battle(t,i){
   const start='<section class="teamCard '+kind+(t.status===2?' complete':'')+'" '+attrs+'>'
   const names=collapsible?esc(savedSummary(t)):''
   const drag=collapsible&&state.teamSort==='custom'&&!state.teamStatus&&!$('#search').value.trim()?'<button class="dragTeam" aria-label="Reorder '+names+'" title="Drag or use arrow keys"><svg aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><circle cx="3" cy="3" r="1.8"/><circle cx="9" cy="3" r="1.8"/><circle cx="3" cy="10" r="1.8"/><circle cx="9" cy="10" r="1.8"/><circle cx="3" cy="17" r="1.8"/><circle cx="9" cy="17" r="1.8"/></svg></button>':''
-  const used=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Completed</label>'
+  const completed=creating?'':'<label class="markUsed"><input type="checkbox" '+(t.status===2?'checked ':'')+(populated?'':'disabled')+'> Completed</label>'
+  const number=!compact&&state.completionOrder&&t.status===2&&collapsible?
+    '<label class="clearNumber">#<input class="finishOrder" maxlength="4" inputmode="numeric" enterkeyhint="done" aria-label="Clear number for '+names+'" value="'+(t.finishOrder||'')+'"></label>':''
   const arrow=compact?'':disclosureArrow
   const heading=collapsible?
     '<button class="teamToggle" aria-expanded="'+!compact+'" aria-label="'+(compact?'Expand ':'Collapse ')+names+'">'+
     arrow+
-    '<span>'+(compact?compactTeam(t):statusLabel(t))+'</span></button>':
+    (number?'':'<span>'+(compact?compactTeam(t):statusLabel(t))+'</span>')+'</button>':
     creating?'<button class="teamToggle" aria-expanded="'+!compact+'">'+arrow+'<span>'+(library?'New saved team':'New team')+'</span></button>':'<strong>Draft</strong>'
   if(compact){
     const row='<div class="compactRow">'+heading+'</div>'
-    return start+drag+(creating?row:'<div class="collapsedTeam">'+row+used+'</div>')+'</section>'
+    return start+drag+(creating?row:'<div class="collapsedTeam">'+row+completed+'</div>')+'</section>'
   }
-  return start+drag+'<div class="run">'+heading+
+  return start+drag+'<div class="run">'+heading+number+
     (creating?'':'<button class="saveTeam" '+(populated?'':'disabled')+'>Save team</button>')+
     teamNoteButton(t)+
     '<button class="edit" aria-label="'+(creating?'Edit new team':'Edit team '+names)+'">'+
@@ -3830,7 +3846,7 @@ function battle(t,i){
     (library?'<div class="draftArena"><span>'+arenaSprite(t.boss)+'</span><select id="savedArena" aria-label="Saved team arena">'+options([...bosses].sort(),t.boss)+'</select></div>':'')+
     '<div class="slots">'+targets.map((_,j)=>slotBox(t,j)).join('')+'</div>'+
     '<div class="links"><div class="battleTools">'+quickLinks(t)+'</div>'+
-    (library?'':creating?'<button class="loadSaved">Load saved</button>':used)+'</div>'+
+    (library?'':creating?'<button class="loadSaved">Load saved</button>':completed)+'</div>'+
     (creating?'<button class="saveTeam" '+(populated?'':'disabled')+'><span aria-hidden="true">＋</span> '+(library?'Save team':'Add team')+'</button>':'')+'</section>'
 }
 function validOrder(order){
@@ -5484,6 +5500,58 @@ function compareTeams(a,b){
   if(state.teamSort==='size'&&a.size!==b.size)return direction*(a.size-b.size)
   return direction*(a.i-b.i)
 }
+// Older streaks have no sequence. Use added order for their unnumbered clears.
+function finishSlots(except){
+  const slots=new Map(),missing=[]
+  for(const t of state.teams){
+    if(t===except||t.status!==2)continue
+    if(Number.isSafeInteger(t.finishOrder)&&t.finishOrder>0&&!slots.has(t.finishOrder))slots.set(t.finishOrder,t)
+    else missing.push(t)
+  }
+  let next=1
+  for(const t of missing){
+    while(slots.has(next))next++
+    slots.set(next,t)
+    t.finishOrder=next++
+  }
+  return slots
+}
+function setFinishOrder(team,number){
+  const slots=finishSlots(team)
+  // Close the old gap only up to the first empty slot, preserving future reservations.
+  let gap=team.finishOrder
+  if(gap){
+    delete team.finishOrder
+    while(slots.has(gap+1)){
+      const row=slots.get(gap+1)
+      slots.delete(gap+1)
+      slots.set(gap,row)
+      row.finishOrder=gap++
+    }
+  }
+  if(team.status!==2)return
+  if(number===undefined){
+    number=1
+    while(slots.has(number))number++
+  }
+  // Insert at the requested position, pushing occupied numbers forward.
+  let row=team
+  while(row){
+    row.finishOrder=number
+    row=slots.get(number)
+    number++
+  }
+}
+function orderArenaTeams(entries){
+  entries.sort(compareTeams)
+  if(state.teamSort!=='completion')return
+  // Only reorder completed slots. Older clears without a recorded order stay together.
+  const finished=entries.filter(row=>row.t.status===2)
+  const direction=state.reverseTeams?-1:1
+  finished.sort((a,b)=>direction*((a.t.finishOrder||0)-(b.t.finishOrder||0)))
+  let next=0
+  entries.forEach((row,i)=>{if(row.t.status===2)entries[i]=finished[next++]})
+}
 function bindDrag(handle,card){
   const team=node=>state.teams[Number(node.dataset.row)]
   function orderedCards(){
@@ -5651,6 +5719,7 @@ function startSwap(card,t,source){
 function teams(){
   rememberView()
   setup()
+  if(state.completionOrder||state.teamSort==='completion')finishSlots()
   // Retire blank placeholders from older plans, keeping annotated drafts.
   state.teams=state.teams.filter(t=>t.keys.some(Boolean)||hasTeamDetails(t))
   const matches=teamMatcher($('#search').value)
@@ -5697,8 +5766,15 @@ function teams(){
   $('#teamSort').value=state.teamSort||'added'
   $('#teamSort').onchange=e=>{
     if(e.target.value==='custom'){
-      state.teams.map((t,i)=>({t,i,size:t.keys.filter(Boolean).length}))
-        .sort(compareTeams).forEach(({t},rank)=>t.customRank=rank)
+      const lanes=new Map()
+      state.teams.forEach((t,i)=>{
+        if(!lanes.has(t.boss))lanes.set(t.boss,[])
+        lanes.get(t.boss).push({t,i,size:t.keys.filter(Boolean).length})
+      })
+      for(const entries of lanes.values()){
+        orderArenaTeams(entries)
+        entries.forEach(({t},rank)=>t.customRank=rank)
+      }
     }
     state.teamSort=e.target.value
     state.reverseTeams=false
@@ -5712,6 +5788,12 @@ function teams(){
   $('#expandTeams').onchange=e=>{
     state.collapseTeams=!e.target.checked
     teamExceptions=new WeakSet()
+    updateOrder()
+  }
+  $('#completionOrder').checked=!!state.completionOrder
+  $('#completionOrder').onchange=e=>{
+    state.completionOrder=e.target.checked
+    if(state.completionOrder)finishSlots()
     updateOrder()
   }
   $('#completedLast').checked=!!state.completedLast
@@ -5777,7 +5859,7 @@ function teams(){
       if(size)entries.push({t,i:index,size})
       else notes.push({t,i:index})
     })
-    entries.sort(compareTeams)
+    orderArenaTeams(entries)
     const items=notes.concat(entries).filter(({t})=>!results||results.has(t)).map(({t,i})=>({key:t,html:battle(t,i)}))
     if(focused)items.forEach((item,index)=>columns[index%columns.length].push(item))
     else columns[i]=items
@@ -5795,7 +5877,43 @@ function bindTeam(el,t,creating){
     const handle=el.querySelector('.dragTeam')
     if(handle)bindDrag(handle,el)
     if(swapping?.t===t)el.querySelector('.swapPair[data-slot="'+swapping.from+'"]')?.setAttribute('aria-pressed','true')
-    if(!creating)el.querySelector('.markUsed input').onchange=e=>{t.status=e.target.checked?2:1;save();teams()}
+    if(!creating)el.querySelector('.markUsed input').onchange=e=>{
+      t.status=e.target.checked?2:1
+      setFinishOrder(t)
+      save()
+      teams()
+    }
+    const order=el.querySelector('.finishOrder')
+    if(order){
+      order.onfocus=()=>order.select()
+      order.onkeydown=e=>{
+        if(e.key==='Escape')order.value=t.finishOrder||''
+        if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();order.blur()}
+      }
+      order.onchange=()=>{
+        const n=Number(order.value)
+        if(!/^\d{1,4}$/.test(order.value)||n<1){
+          order.value=t.finishOrder||''
+          notify('Enter a clear number from 1 to 9999.')
+          return
+        }
+        if(n===t.finishOrder){order.value=n;return}
+        // A forward move must leave space for any clears it displaces.
+        if(n>t.finishOrder){
+          const slots=finishSlots(t)
+          let free=n
+          while(slots.has(free))free++
+          if(free>9999){
+            order.value=t.finishOrder
+            notify('That would push another clear past 9999.')
+            return
+          }
+        }
+        setFinishOrder(t,n)
+        save()
+        teams()
+      }
+    }
     const toggle=el.querySelector('.teamToggle')
     if(toggle)toggle.onclick=()=>{
       if(creating){
@@ -5810,6 +5928,10 @@ function bindTeam(el,t,creating){
       document.querySelector('.battle[data-row="'+state.teams.indexOf(t)+'"] .teamToggle')?.focus({preventScroll:true})
     }
     if(el.querySelector('.compactRow'))return
+    if(toggle&&!creating){
+      const header=toggle.closest('.run')
+      header.onclick=e=>{if(e.target===header)toggle.click()}
+    }
     el.querySelectorAll('.swapPair').forEach(btn=>btn.onclick=()=>startSwap(el,t,btn))
     el.querySelectorAll('.dropPair').forEach(btn=>btn.onclick=()=>removePair(t,Number(btn.dataset.slot)))
     el.querySelector('.saveTeam').onclick=()=>{
@@ -6727,7 +6849,7 @@ function planCSV(plan){
     hiddenTeams:plan.hiddenTeams||[],hiddenDuos:plan.hiddenDuos||[],
     planAll:!!plan.planAll,ignoreSoloInvestment:!!plan.ignoreSoloInvestment,
     collapsedLists:plan.collapsedLists||{},collapseTeams:plan.collapseTeams!==false,
-    teamSort:plan.teamSort||'added',reverseTeams:!!plan.reverseTeams,completedLast:!!plan.completedLast,skippedSolos:plan.skippedSolos||[],
+    teamSort:plan.teamSort||'added',reverseTeams:!!plan.reverseTeams,completedLast:!!plan.completedLast,completionOrder:!!plan.completionOrder,skippedSolos:plan.skippedSolos||[],
     roster:plan.roster!=null,eggRoster:plan.eggRoster!=null,records:rows.length-1
   })
   const quote=value=>'"'+String(value).replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"'
@@ -6783,7 +6905,7 @@ function readBackupCSV(text,check){
     plan.defaultTargets=config.defaultTargets
     const {teamSort,reverseTeams,completedLast,skippedSolos}=config
     if(teamSort!==undefined){
-      check(['added','size','custom'].includes(teamSort)&&typeof reverseTeams==='boolean'&&typeof completedLast==='boolean')
+      check(['added','size','completion','custom'].includes(teamSort)&&typeof reverseTeams==='boolean'&&typeof completedLast==='boolean')
       check(Array.isArray(skippedSolos)&&skippedSolos.every(s=>s&&typeof s.key==='string'&&typeof s.boss==='string'))
       const {hiddenTeams=[],hiddenDuos=[]}=config
       for(const ids of [hiddenTeams,hiddenDuos]){
@@ -6795,7 +6917,7 @@ function readBackupCSV(text,check){
             keys.every(k=>typeof k==='string'&&k)&&id===hiddenId(arena,keys))
         }
       }
-      plan.preferences={teamSort,reverseTeams,completedLast,skippedSolos,hiddenTeams,hiddenDuos}
+      plan.preferences={completionOrder:config.completionOrder===true,teamSort,reverseTeams,completedLast,skippedSolos,hiddenTeams,hiddenDuos}
       plan.preferences.collapsedLists={}
       for(const section of ['saved','shared','load','source','duos','autos','solos','history']){
         const value=config.collapsedLists?.[section]
@@ -6847,6 +6969,7 @@ function teamReader(check,index,full){
     const order=t.targets===undefined?[...legacyTargets]:t.targets
     check(validOrder(order))
     const row={boss:t.boss,keys:t.keys,status:t.status,members:{},targets:order}
+    if(!library&&t.status===2&&Number.isSafeInteger(t.finishOrder)&&t.finishOrder>0)row.finishOrder=t.finishOrder
     if(!library&&Number.isSafeInteger(t.customRank)&&t.customRank>=0)row.customRank=t.customRank
     for(const key of t.keys){
       if(key===null)continue
