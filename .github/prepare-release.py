@@ -12,16 +12,22 @@ args = parser.parse_args()
 
 def prepare(page):
     data = page.read_bytes()
-    head = re.split(rb'<(?:script|/head|body)\b', data, maxsplit=1, flags=re.I)[0]
-    if data.count(TAG) == 1 and TAG in head:
-        return data
-    if args.check or TAG in data:
-        raise SystemExit(f'{page.name}: missing, misplaced or duplicate verification tag')
-    charset = re.search(rb'<meta charset="utf-8">(\r?\n)', head, re.I)
-    if not charset:
-        raise SystemExit(f'{page.name}: unexpected head markup, review before release')
-    pos = charset.end()
-    return data[:pos] + TAG + charset[1] + data[pos:]
+    # Search Console needs explicit head markup even when browsers infer it.
+    original = data
+    if b'<head>' not in data:
+        data = data.replace(b'<html lang="en"><meta', b'<html lang="en">\n<head>\n<meta', 1)
+        data = data.replace(b'</style>\n<header>', b'</style>\n</head>\n<body>\n<header>', 1)
+        data = data.replace(b'</script></html>', b'</script>\n</body>\n</html>', 1)
+    if TAG not in data:
+        data = data.replace(b'<meta charset="utf-8">', b'<meta charset="utf-8">\n' + TAG, 1)
+
+    head = re.match(rb'<!doctype html>\s*<html[^>]*>\s*<head>(.*?)</head>\s*<body\b', data, re.I | re.S)
+    if (not head or data.count(TAG) != 1 or
+            not head[1].strip().startswith(b'<meta charset="utf-8">\n' + TAG)):
+        raise SystemExit(f'{page.name}: unexpected head markup or verification tag')
+    if args.check and data != original:
+        raise SystemExit(f'{page.name}: run the release helper before publishing')
+    return data
 
 first, second = map(prepare, pages)
 if first != second:
