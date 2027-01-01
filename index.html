@@ -862,6 +862,7 @@ button.planAction:disabled{color:var(--muted);cursor:default}
 </div>
 <div id="list"></div>
 <footer>
+<a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a>
 <template id="creditText">
 <h2>Credits and info</h2>
 <p>Legendary Gauntlet Companion would not be possible without the work of the Pokémon Masters EX community.</p>
@@ -4027,6 +4028,7 @@ function settings(){
     orders.map(key=>'<option value="'+key+'">'+key.split('').join(' · ')+'</option>').join('')+
     '</select></label><p>Ranks from left to right for all teams, including Saved Teams. Pairs keep their target ranks when the layout changes.</p>'+
     '<p id="settingsMessage" role="status"></p>'+
+    '<p><a href="privacy.html" target="_blank" rel="noopener noreferrer">Privacy policy</a></p>'+
     '<h3>Tracker Catalog</h3><p id="catalogDate"></p><button id="checkCatalog">Check for updates</button>'+
     '<p id="catalogStatus" role="status"></p><p>Checks daily while online. Use Edit roster for individual changes or import a Sync Pairs Tracker export.</p>')
   const playerName=$('#playerName'),info=$('#nameInfo'),hint=info.textContent
